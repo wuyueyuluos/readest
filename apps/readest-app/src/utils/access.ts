@@ -216,9 +216,10 @@ export const getDeviceLimit = (token: string): number | null =>
  * a reader window never sees a premium user as free while the plan loads.
  */
 export const isCustomTranslatorAllowed = (token: string | null | undefined): boolean =>
-  token
+  isAndroidLocalMode() ||
+  (token
     ? isCustomizationAllowed(getUserProfilePlan(token), getCustomizationPurchased(token))
-    : isSelfHosted();
+    : isSelfHosted());
 
 /**
  * Custom TTS services (the user's own OpenAI-compatible speech endpoint) are
