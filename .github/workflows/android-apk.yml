@@ -71,14 +71,14 @@ jobs:
           pnpm tauri icon ../../data/icons/readest-book.png
           git checkout .
           pnpm tauri android build --target aarch64
-          APK=$(find src-tauri/gen/android/app/build/outputs/apk -name '*-release.apk' | head -n 1)
+          APK=$(find src-tauri/gen/android/app/build/outputs/apk -name '*-release*.apk' | head -n 1)
           test -n "$APK"
           mkdir -p ../../artifacts
           cp "$APK" ../../artifacts/Readest-Android-arm64-release.apk
 
       - name: inspect APK size breakdown
         run: |
-          APK=$(find apps/readest-app/src-tauri/gen/android/app/build/outputs/apk -name '*-debug.apk' | head -n 1)
+          APK=$(find apps/readest-app/src-tauri/gen/android/app/build/outputs/apk -name '*-release*.apk' | head -n 1)
           test -n "$APK"
           echo "===== APK FILE ====="
           ls -lh "$APK"
@@ -113,6 +113,6 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: readest-android-arm64-release
-          path: artifacts/Readest-Android-arm64-debug.apk
+          path: artifacts/Readest-Android-arm64-release.apk
           if-no-files-found: error
           compression-level: 0
