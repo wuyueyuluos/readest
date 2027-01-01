@@ -7,7 +7,7 @@ import {
   DEFAULT_STORAGE_QUOTA,
   FREE_PLAN_DEVICE_LIMIT,
 } from '@/services/constants';
-import { isWebAppPlatform } from '@/services/environment';
+import { isAndroidLocalMode, isWebAppPlatform } from '@/services/environment';
 import { getDailyUsage } from '@/services/translators/dailyUsage';
 import { getRuntimeConfig } from '@/services/runtimeConfig';
 
@@ -187,6 +187,7 @@ export const PREMIUM_PLANS: readonly UserPlan[] = ['plus', 'pro'];
  * window-injected config does not exist.
  */
 export const isSelfHosted = (): boolean =>
+  isAndroidLocalMode() ||
   getRuntimeConfig()?.selfHosted === true ||
   // `??` would stop at an empty string, so an explicitly blank SELF_HOSTED
   // would mask NEXT_PUBLIC_SELF_HOSTED. `||` falls through on empty too.
