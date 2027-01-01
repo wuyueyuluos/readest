@@ -746,6 +746,9 @@ const IntegrationsPanel: React.FC = () => {
     : localSendName
       ? _('Visible as {{name}}', { name: localSendName })
       : _('On');
+  const accountSyncNote = isAndroidLocalMode()
+    ? _('App settings, reading statistics, and dictionaries stay on this device.')
+    : accountSyncNote;
 
   const toggleLocalSend = (next: boolean) => {
     setLocalSendEnabled(next);
