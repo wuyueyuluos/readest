@@ -758,10 +758,6 @@ const IntegrationsPanel: React.FC = () => {
     : localSendName
       ? _('Visible as {{name}}', { name: localSendName })
       : _('On');
-  const accountSyncNote = isAndroidLocalMode()
-    ? _('App settings, reading statistics, and dictionaries stay on this device.')
-    : _('App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.');
-
   const toggleLocalSend = (next: boolean) => {
     setLocalSendEnabled(next);
     eventDispatcher.dispatch('localsend-prefs-changed', {});
