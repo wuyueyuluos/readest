@@ -49,7 +49,7 @@ export const getUserProfilePlan = (token: string): UserPlan => {
 export const EMAIL_IN_PLANS: readonly UserPlan[] = ['plus', 'pro', 'purchase'];
 
 export const isEmailInPlan = (plan: UserPlan, customizationPurchased: boolean): boolean =>
-  isCustomizationAllowed(plan, customizationPurchased);
+  !isAndroidLocalMode() && isCustomizationAllowed(plan, customizationPurchased);
 
 /**
  * Plans that include third-party cloud sync (WebDAV / Google Drive): any paid
@@ -187,7 +187,6 @@ export const PREMIUM_PLANS: readonly UserPlan[] = ['plus', 'pro'];
  * window-injected config does not exist.
  */
 export const isSelfHosted = (): boolean =>
-  isAndroidLocalMode() ||
   getRuntimeConfig()?.selfHosted === true ||
   // `??` would stop at an empty string, so an explicitly blank SELF_HOSTED
   // would mask NEXT_PUBLIC_SELF_HOSTED. `||` falls through on empty too.
@@ -198,7 +197,7 @@ export const isSelfHosted = (): boolean =>
  * subscription, or the Full Customization unlock bought outright.
  */
 export const isCustomizationAllowed = (plan: UserPlan, customizationPurchased: boolean): boolean =>
-  isSelfHosted() || customizationPurchased || PREMIUM_PLANS.includes(plan);
+  isAndroidLocalMode() || isSelfHosted() || customizationPurchased || PREMIUM_PLANS.includes(plan);
 
 /**
  * How many devices the account may sign in to sync on: three on the Free
