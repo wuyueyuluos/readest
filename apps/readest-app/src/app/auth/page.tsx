@@ -16,7 +16,7 @@ import { useEnsureSettingsLoaded } from '@/hooks/useEnsureSettingsLoaded';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useTrafficLightStore } from '@/store/trafficLightStore';
 import { useReaderStore } from '@/store/readerStore';
-import { getBaseUrl, isTauriAppPlatform } from '@/services/environment';
+import { getBaseUrl, isAndroidLocalMode, isTauriAppPlatform } from '@/services/environment';
 import type { Session } from '@supabase/supabase-js';
 import { onOpenUrl } from '@tauri-apps/plugin-deep-link';
 import { start, cancel, onUrl, onInvalidUrl } from '@fabianlars/tauri-plugin-oauth';
@@ -90,6 +90,11 @@ export default function AuthPage() {
   // The OAuth return and any deep link land here cold; hydrate before the
   // Readest Cloud opt-in or handleGoBack's keepLogin write reads the store.
   const settingsLoaded = useEnsureSettingsLoaded();
+
+  // No sign-in flow is available in the Android local-first fork.
+  useEffect(() => {
+    if (isAndroidLocalMode()) router.replace('/library');
+  }, [router]);
 
   const getTauriRedirectTo = (isOAuth: boolean) => {
     // For custom OAuth mode, use a local server to handle the OAuth callback
