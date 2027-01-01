@@ -334,7 +334,9 @@ const IntegrationsPanel: React.FC = () => {
               </li>
               <li>
                 {_(
-                  'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
+                  isAndroidLocalMode()
+                    ? 'App settings, reading statistics, and dictionaries stay on this device.'
+                    : 'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
                 )}
               </li>
             </Tips>
@@ -364,7 +366,9 @@ const IntegrationsPanel: React.FC = () => {
               </li>
               <li>
                 {_(
-                  'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
+                  isAndroidLocalMode()
+                    ? 'App settings, reading statistics, and dictionaries stay on this device.'
+                    : 'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
                 )}
               </li>
             </Tips>
@@ -396,7 +400,9 @@ const IntegrationsPanel: React.FC = () => {
             {
               <li>
                 {_(
-                  'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
+                  isAndroidLocalMode()
+                    ? 'App settings, reading statistics, and dictionaries stay on this device.'
+                    : 'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
                 )}
               </li>
             }
@@ -438,7 +444,9 @@ const IntegrationsPanel: React.FC = () => {
               </li>
               <li>
                 {_(
-                  'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
+                  isAndroidLocalMode()
+                    ? 'App settings, reading statistics, and dictionaries stay on this device.'
+                    : 'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
                 )}
               </li>
             </Tips>
@@ -468,7 +476,9 @@ const IntegrationsPanel: React.FC = () => {
               </li>
               <li>
                 {_(
-                  'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
+                  isAndroidLocalMode()
+                    ? 'App settings, reading statistics, and dictionaries stay on this device.'
+                    : 'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
                 )}
               </li>
             </Tips>
@@ -496,7 +506,9 @@ const IntegrationsPanel: React.FC = () => {
               </li>
               <li>
                 {_(
-                  'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
+                  isAndroidLocalMode()
+                    ? 'App settings, reading statistics, and dictionaries stay on this device.'
+                    : 'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
                 )}
               </li>
             </Tips>
@@ -1015,7 +1027,9 @@ const IntegrationsPanel: React.FC = () => {
               </li>
               <li>
                 {_(
-                  'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
+                  isAndroidLocalMode()
+                    ? 'App settings, reading statistics, and dictionaries stay on this device.'
+                    : 'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
                 )}
               </li>
             </Tips>
