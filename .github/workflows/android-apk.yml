@@ -76,6 +76,39 @@ jobs:
           mkdir -p ../../artifacts
           cp "$APK" ../../artifacts/Readest-Android-arm64-debug.apk
 
+      - name: inspect APK size breakdown
+        run: |
+          APK=$(find apps/readest-app/src-tauri/gen/android/app/build/outputs/apk -name '*-debug.apk' | head -n 1)
+          test -n "$APK"
+          echo "===== APK FILE ====="
+          ls -lh "$APK"
+          sha256sum "$APK"
+          echo "===== APK CONTENTS: TOP 60 BY UNCOMPRESSED SIZE ====="
+          python3 - "$APK" <<'PY'
+          import sys, zipfile
+          from collections import defaultdict
+
+          apk = sys.argv[1]
+          totals = defaultdict(lambda: [0, 0, 0])
+          with zipfile.ZipFile(apk) as z:
+              entries = [i for i in z.infolist() if not i.is_dir()]
+              for i in entries:
+                  category = i.filename.split("/", 1)[0] or "(root)"
+                  totals[category][0] += i.file_size
+                  totals[category][1] += i.compress_size
+                  totals[category][2] += 1
+              print("UNCOMPRESSED_MB | COMPRESSED_MB | ENTRY")
+              for i in sorted(entries, key=lambda x: x.file_size, reverse=True)[:60]:
+                  print(f"{i.file_size/1048576:12.2f} | {i.compress_size/1048576:12.2f} | {i.filename}")
+              print("\\n===== DIRECTORY TOTALS =====")
+              print("UNCOMPRESSED_MB | COMPRESSED_MB | FILES | DIRECTORY")
+              for name, values in sorted(totals.items(), key=lambda x: x[1][0], reverse=True):
+                  print(f"{values[0]/1048576:12.2f} | {values[1]/1048576:12.2f} | {values[2]:5d} | {name}")
+              print(f"\\nZIP ENTRIES: {len(entries)}")
+              print(f"TOTAL UNCOMPRESSED: {sum(i.file_size for i in entries)/1048576:.2f} MB")
+              print(f"TOTAL COMPRESSED: {sum(i.compress_size for i in entries)/1048576:.2f} MB")
+          PY
+
       - name: upload APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
