@@ -10,6 +10,10 @@ declare global {
 }
 
 export const isTauriAppPlatform = () => process.env['NEXT_PUBLIC_APP_PLATFORM'] === 'tauri';
+
+/** Android fork mode: local-first, without a Readest account or subscription. */
+export const isAndroidLocalMode = () =>
+  isTauriAppPlatform() && typeof navigator !== 'undefined' && getOSPlatform() === 'android';
 export const isWebAppPlatform = () => process.env['NEXT_PUBLIC_APP_PLATFORM'] === 'web';
 export const hasCli = () => window.__READEST_CLI_ACCESS === true;
 export const isPWA = () => window.matchMedia('(display-mode: standalone)').matches;
