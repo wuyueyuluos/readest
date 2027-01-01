@@ -2,6 +2,8 @@ name: Build Android APK (arm64)
 
 on:
   workflow_dispatch:
+  push:
+    branches: [android-local-first]
 
 permissions:
   contents: read
