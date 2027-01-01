@@ -33,6 +33,7 @@ import {
   useCustomTranslatorStore,
 } from '@/store/customTranslatorStore';
 import { isSelfHosted } from '@/utils/access';
+import { isAndroidLocalMode } from '@/services/environment';
 import { eventDispatcher } from '@/utils/event';
 import { evictProvider, isSystemDictionaryEnabled } from '@/services/dictionaries/registry';
 import {
@@ -495,7 +496,7 @@ const CustomDictionaries: React.FC<CustomDictionariesProps> = ({ onBack }) => {
           disabled: !aiAvailable,
           reason: aiAvailable
             ? undefined
-            : isSelfHosted()
+            : isSelfHosted() || isAndroidLocalMode()
               ? _('Add an OpenAI-compatible service in AI Services to use it.')
               : _('Sign in to use it.'),
         });
