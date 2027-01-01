@@ -64,15 +64,59 @@ jobs:
       - name: build arm64 release APK
         env:
           NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/28.2.13676358
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
+          set -euo pipefail
+          test -n "$ANDROID_KEYSTORE_BASE64" || { echo "Missing ANDROID_KEYSTORE_BASE64 secret"; exit 1; }
+          test -n "$ANDROID_KEYSTORE_PASSWORD" || { echo "Missing ANDROID_KEYSTORE_PASSWORD secret"; exit 1; }
+
           cd apps/readest-app
           rm -rf src-tauri/gen/android
           pnpm tauri android init
           pnpm tauri icon ../../data/icons/readest-book.png
           git checkout .
+
+          # Restore the signing key only on the ephemeral GitHub Actions runner.
+          mkdir -p src-tauri/gen/android/app
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > src-tauri/gen/android/app/readest-release.jks
+          chmod 600 src-tauri/gen/android/app/readest-release.jks
+
+          # The existing Gradle config reads this file from the Android root project.
+          # Escape the password for Java Properties format without printing it.
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          def escape(value):
+              out = []
+              for i, ch in enumerate(value):
+                  if ch == "\\\\": out.append("\\\\\\\\")
+                  elif ch == "\\n": out.append("\\\\n")
+                  elif ch == "\\r": out.append("\\\\r")
+                  elif ch == "\\t": out.append("\\\\t")
+                  elif ch in "=:#!" or (ch == " " and i == 0): out.append("\\\\" + ch)
+                  else: out.append(ch)
+              return "".join(out)
+
+          password = escape(os.environ["ANDROID_KEYSTORE_PASSWORD"])
+          Path("src-tauri/gen/android/keystore.properties").write_text(
+              "keyAlias=readest\\n"
+              f"password={password}\\n"
+              "storeFile=readest-release.jks\\n",
+              encoding="utf-8",
+          )
+          PY
+
+          keytool -list -keystore src-tauri/gen/android/app/readest-release.jks \
+            -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias readest >/dev/null
+
           pnpm tauri android build --target aarch64
-          APK=$(find src-tauri/gen/android/app/build/outputs/apk -name '*-release*.apk' | head -n 1)
+          APK=$(find src-tauri/gen/android/app/build/outputs/apk -name '*-release*.apk' ! -name '*-unsigned.apk' | head -n 1)
           test -n "$APK"
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)
+          test -n "$APKSIGNER"
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
           mkdir -p ../../artifacts
           cp "$APK" ../../artifacts/Readest-Android-arm64-release.apk
 
