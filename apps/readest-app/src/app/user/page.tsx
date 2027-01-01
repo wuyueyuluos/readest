@@ -18,7 +18,7 @@ import type { PlanType } from '@/types/quota';
 import type { GiftCardsResponse, GiftPrice } from '@/types/gift';
 import { navigateBackFromProfile } from '@/utils/nav';
 import { eventDispatcher } from '@/utils/event';
-import { isTauriAppPlatform } from '@/services/environment';
+import { isAndroidLocalMode, isTauriAppPlatform } from '@/services/environment';
 import { getPlanDetails, shouldUseBillingPortal } from './utils/plan';
 import { Toast } from '@/components/Toast';
 import {
@@ -108,6 +108,11 @@ const ProfilePage = () => {
 
   useEffect(() => {
     if (!mounted) return;
+    // The Android local-first build has no account/profile screen.
+    if (isAndroidLocalMode()) {
+      router.replace('/library');
+      return;
+    }
 
     const isAuthenticated = user && token && appService;
     // Signing out opens the library, not the login page (#7726).
