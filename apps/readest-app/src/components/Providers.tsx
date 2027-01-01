@@ -26,6 +26,7 @@ import { useEinkMode } from '@/hooks/useEinkMode';
 import { getLocale, getOSPlatform } from '@/utils/misc';
 import { getDirFromLanguage } from '@/utils/rtl';
 import { getAndroidPatchedViewportContent } from '@/utils/viewport';
+import { isAndroidLocalMode } from '@/services/environment';
 import {
   getTelemetryDecision,
   optInTelemetry,
@@ -183,12 +184,21 @@ const Providers = ({ children }: { children: React.ReactNode }) => {
       appService.loadSettings().then(async (settings) => {
         const globalViewSettings = settings.globalViewSettings;
         const hadSettingsFile = await hadSettingsFilePromise.catch(() => false);
-        finalizeTelemetryDecision({
-          appService,
-          settings,
-          isNewUser: !hadSettingsFile,
-          onShowPrompt: () => setShowTelemetryConsent(true),
-        });
+        if (isAndroidLocalMode()) {
+          // This local Android fork does not send usage telemetry to Readest.
+          optOutTelemetry();
+          if (settings.telemetryEnabled) {
+            settings.telemetryEnabled = false;
+            void appService.saveSettings(settings);
+          }
+        } else {
+          finalizeTelemetryDecision({
+            appService,
+            settings,
+            isNewUser: !hadSettingsFile,
+            onShowPrompt: () => setShowTelemetryConsent(true),
+          });
+        }
         // Consent is final now, so PostHog may start.
         initPostHog();
         applyUILanguage(globalViewSettings.uiLanguage);
