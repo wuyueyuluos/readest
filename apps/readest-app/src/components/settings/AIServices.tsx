@@ -8,6 +8,7 @@ import {
   useCustomTranslatorStore,
 } from '@/store/customTranslatorStore';
 import { isCustomTranslatorAllowed, isSelfHosted } from '@/utils/access';
+import { isAndroidLocalMode } from '@/services/environment';
 import { getTargetLang } from '@/utils/misc';
 import { navigateToLogin, navigateToProfile } from '@/utils/nav';
 import { BoxedList, NavigationRow, Tips } from './primitives';
@@ -33,7 +34,8 @@ const AIServices: React.FC<{ parentLabel: string; onBack: () => void }> = ({
   const { envConfig } = useEnv();
   const { token, user } = useAuth();
   const allowed = isCustomTranslatorAllowed(token);
-  const hasCloud = !isSelfHosted();
+  // Android local mode has no Readest account: hide the server-hosted AI row.
+  const hasCloud = !isSelfHosted() && !isAndroidLocalMode();
   const [editing, setEditing] = useState<Editing>(undefined);
   const services = useCustomTranslatorStore((s) => s.translators).filter(
     (t) => allowed && !t.deletedAt && t.type !== 'deepl',
