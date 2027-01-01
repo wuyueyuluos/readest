@@ -12,6 +12,7 @@ import {
 } from 'react';
 import { isAuthRetryableFetchError, User } from '@supabase/supabase-js';
 import { supabase } from '@/utils/supabase';
+import { isAndroidLocalMode } from '@/services/environment';
 import { claimGiftCards } from '@/libs/payment/gift/client';
 import { fetchSyncDevices, hasDeviceLimit } from '@/libs/syncDevices';
 import posthog from 'posthog-js';
@@ -29,12 +30,14 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [token, setToken] = useState<string | null>(() => {
     if (typeof window !== 'undefined') {
+      if (isAndroidLocalMode()) return null;
       return localStorage.getItem('token');
     }
     return null;
   });
   const [user, setUser] = useState<User | null>(() => {
     if (typeof window !== 'undefined') {
+      if (isAndroidLocalMode()) return null;
       const userJson = localStorage.getItem('user');
       return userJson ? JSON.parse(userJson) : null;
     }
@@ -44,6 +47,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const signingOut = useRef(false);
 
   useEffect(() => {
+    if (isAndroidLocalMode()) {
+      // This Android fork is account-free. Remove any session left by an older
+      // Readest install, and do not initialize Supabase session restoration.
+      localStorage.removeItem('token');
+      localStorage.removeItem('refresh_token');
+      localStorage.removeItem('user');
+      setToken(null);
+      setUser(null);
+      return;
+    }
     type Session = { access_token: string; refresh_token: string; user: User };
     // The SDK's latest report, so a device check that answers late can't
     // publish a session that has changed or ended since.
@@ -140,6 +153,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // context value — without this, login/logout/refresh would be recreated on
   // every render and the memo would always invalidate.
   const refresh = useCallback(async () => {
+    if (isAndroidLocalMode()) return false;
     try {
       const { data, error } = await supabase.auth.refreshSession();
       return !error && !!data.session;
@@ -150,6 +164,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const login = useCallback(
     (newToken: string, newUser: User) => {
+      if (isAndroidLocalMode()) return;
       console.log('Logging in');
       setToken(newToken);
       setUser(newUser);
@@ -165,6 +180,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   );
 
   const logout = useCallback(async () => {
+    if (isAndroidLocalMode()) return;
     console.log('Logging out');
     // Signed out in the app at once: the requests below can take a while (the
     // refresh retries for up to 30 s offline), and pages opened meanwhile still
