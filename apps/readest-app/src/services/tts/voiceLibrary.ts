@@ -7,6 +7,7 @@ import {
   OpenAICompatibleSpeechProvider,
 } from './providers/openaiCompatible';
 import { ReadestVoiceProvider } from './providers/readest';
+import { isAndroidLocalMode } from '@/services/environment';
 import { MULTILINGUAL_LANG, type TTSVoice, type TTSVoicesGroup } from './types';
 import { groupProviderVoices as group } from './voiceGroups';
 import { getNativeClient, READEST_TTS_ENGINE } from './voicePreview';
@@ -34,6 +35,7 @@ export const loadVoiceLibrary = async ({
 }): Promise<VoiceLibrary> => {
   const edge = new EdgeSpeechProvider();
   const readest = new ReadestVoiceProvider();
+  const includeReadestVoice = !isAndroidLocalMode();
   const custom = new OpenAICompatibleSpeechProvider(customServices, async () => customAllowed);
   const neutts = new NeuTTSProvider();
   const web = new WebSpeechClient();
@@ -43,7 +45,9 @@ export const loadVoiceLibrary = async ({
       : null;
   const [edgeVoices, readestVoices, customVoices] = await Promise.all([
     edge.getAllVoices(),
-    readest.getAllVoices().catch(() => [] as TTSVoice[]),
+    includeReadestVoice
+      ? readest.getAllVoices().catch(() => [] as TTSVoice[])
+      : Promise.resolve([] as TTSVoice[]),
     custom.getAllVoices().catch(() => [] as TTSVoice[]),
     web.init(),
     native && !native.initialized ? native.init().catch(() => false) : null,
@@ -68,7 +72,7 @@ export const loadVoiceLibrary = async ({
       return [
         ...group(custom, CUSTOM_TTS_PROVIDER_ID, customVoices, lang, false),
         ...group(neutts, NEUTTS_PROVIDER_ID, neuttsVoices, lang, false),
-        ...group(readest, READEST_TTS_ENGINE, readestVoices, lang, false),
+        ...(includeReadestVoice ? group(readest, READEST_TTS_ENGINE, readestVoices, lang, false) : []),
         ...group(edge, edge.id, edgeVoices, lang, false),
         ...(native?.initialized ? await native.getVoices(lang) : []),
         ...(await web.getVoices(lang)),
