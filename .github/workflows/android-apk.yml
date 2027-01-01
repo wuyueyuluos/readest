@@ -111,8 +111,13 @@ jobs:
           )
           PY
 
+          echo "Checking restored keystore file..."
+          test -s src-tauri/gen/android/app/readest-release.jks
+          ls -lh src-tauri/gen/android/app/readest-release.jks
+          echo "Validating keystore password and alias..."
           keytool -list -keystore src-tauri/gen/android/app/readest-release.jks \
-            -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias readest >/dev/null
+            -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias readest
+          echo "Keystore validation passed."
 
           pnpm tauri android build --target aarch64
           APK=$(find src-tauri/gen/android/app/build/outputs/apk -name '*-release*.apk' ! -name '*-unsigned.apk' | head -n 1)
