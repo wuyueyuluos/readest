@@ -109,6 +109,13 @@ describe('isCustomTranslatorAllowed', () => {
     vi.stubEnv('NEXT_PUBLIC_SELF_HOSTED', 'true');
     expect(isCustomTranslatorAllowed(null)).toBe(true);
   });
+
+  it('allows a signed-out Android local-mode reader without enabling server self-hosted mode', () => {
+    vi.stubEnv('NEXT_PUBLIC_APP_PLATFORM', 'tauri');
+    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Linux; Android 10)' });
+    expect(isSelfHosted()).toBe(false);
+    expect(isCustomTranslatorAllowed(null)).toBe(true);
+  });
 });
 
 describe('isAnkiAllowed', () => {
