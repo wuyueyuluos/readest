@@ -82,6 +82,12 @@ jobs:
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > src-tauri/gen/android/app/readest-release.jks
           chmod 600 src-tauri/gen/android/app/readest-release.jks
 
+          echo "Checking restored keystore file..."
+          test -s src-tauri/gen/android/app/readest-release.jks
+          ls -lh src-tauri/gen/android/app/readest-release.jks
+          echo "Verifying restored keystore checksum..."
+          printf '%s  %s\n' '5db850646a05c0e64d374d63117be1d7af9433cd7fd7412dc8e9f6f76cb5dd8b' 'src-tauri/gen/android/app/readest-release.jks' | sha256sum --check
+
           # The existing Gradle config reads this file from the Android root project.
           # Escape the password for Java Properties format without printing it.
           python3 - <<'PY'
@@ -111,9 +117,6 @@ jobs:
           )
           PY
 
-          echo "Checking restored keystore file..."
-          test -s src-tauri/gen/android/app/readest-release.jks
-          ls -lh src-tauri/gen/android/app/readest-release.jks
           echo "Validating keystore password and alias..."
           keytool -list -keystore src-tauri/gen/android/app/readest-release.jks \
             -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias readest
