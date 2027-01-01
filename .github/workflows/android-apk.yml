@@ -100,10 +100,13 @@ jobs:
               return "".join(out)
 
           password = escape(os.environ["ANDROID_KEYSTORE_PASSWORD"])
+          properties = [
+              "keyAlias=readest",
+              f"password={password}",
+              "storeFile=readest-release.jks",
+          ]
           Path("src-tauri/gen/android/keystore.properties").write_text(
-              "keyAlias=readest\\n"
-              f"password={password}\\n"
-              "storeFile=readest-release.jks\\n",
+              chr(10).join(properties) + chr(10),
               encoding="utf-8",
           )
           PY
@@ -122,7 +125,7 @@ jobs:
 
       - name: inspect APK size breakdown
         run: |
-          APK=$(find apps/readest-app/src-tauri/gen/android/app/build/outputs/apk -name '*-release*.apk' | head -n 1)
+          APK=$(find apps/readest-app/src-tauri/gen/android/app/build/outputs/apk -name '*-release*.apk' ! -name '*-unsigned.apk' | head -n 1)
           test -n "$APK"
           echo "===== APK FILE ====="
           ls -lh "$APK"
