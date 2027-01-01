@@ -52,12 +52,25 @@ const proxyAuthFetch: typeof fetch = async (input, init) => {
   }
 };
 
+const isAndroidLocalMode =
+  process.env['NEXT_PUBLIC_APP_PLATFORM'] === 'tauri' &&
+  typeof navigator !== 'undefined' &&
+  navigator.userAgent.toLowerCase().includes('android');
+
+// Android local mode must not restore or persist a Readest Cloud account session.
+const localModeAuthOptions = isAndroidLocalMode
+  ? { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+  : {};
+
 export const supabase = createClient(
   supabaseUrl,
   supabaseAnonKey,
   READEST_CLOUD_HOSTS.includes(new URL(supabaseUrl).hostname)
-    ? { auth: { storageKey: 'sb-readest-auth-token' }, global: { fetch: proxyAuthFetch } }
-    : { global: { fetch: authFetch } },
+    ? {
+        auth: { storageKey: 'sb-readest-auth-token', ...localModeAuthOptions },
+        global: { fetch: proxyAuthFetch },
+      }
+    : { auth: localModeAuthOptions, global: { fetch: authFetch } },
 );
 
 export const createSupabaseClient = (accessToken?: string) => {
