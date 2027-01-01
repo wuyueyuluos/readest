@@ -41,7 +41,7 @@ import { useLocalSendStore } from '@/store/localsendStore';
 import { CatalogManager } from '@/app/opds/components/CatalogManager';
 import { saveSysSettings } from '@/helpers/settings';
 import { isCloudSyncAllowed } from '@/utils/access';
-import { isTauriAppPlatform, isWebAppPlatform } from '@/services/environment';
+import { isAndroidLocalMode, isTauriAppPlatform, isWebAppPlatform } from '@/services/environment';
 import { canSignInToAniList } from '@/services/anilist/anilistOAuth';
 import { grimmoryConnection } from '@/services/grimmory/GrimmoryClient';
 import {
@@ -881,16 +881,18 @@ const IntegrationsPanel: React.FC = () => {
             role='group'
             aria-label={_('Cloud sync providers')}
           >
-            <CloudProviderRow
-              icon={RiCloudFill}
-              title={_('Readest Cloud')}
-              status={readestStatus}
-              checked={!!user && readestEnabled}
-              canToggle={!!user}
-              onToggle={(next) => toggleCloudProvider('readest', next)}
-              onOpen={() => (user ? setSubPage('readest-cloud') : navigateToLogin(router))}
-              toggleLabel={_('Sync with Readest Cloud')}
-            />
+            {!isAndroidLocalMode() && (
+              <CloudProviderRow
+                icon={RiCloudFill}
+                title={_('Readest Cloud')}
+                status={readestStatus}
+                checked={!!user && readestEnabled}
+                canToggle={!!user}
+                onToggle={(next) => toggleCloudProvider('readest', next)}
+                onOpen={() => (user ? setSubPage('readest-cloud') : navigateToLogin(router))}
+                toggleLabel={_('Sync with Readest Cloud')}
+              />
+            )}
             {/* Third-party providers are premium: every row carries the tier
                 badge; on a free plan the checkbox is disabled and opening a
                 row routes to the upgrade page instead of the config sub-page. */}
@@ -1034,25 +1036,29 @@ const IntegrationsPanel: React.FC = () => {
               status={absStatus}
               onClick={() => setSubPage('audiobookshelf')}
             />
-            <IntegrationRow
-              icon={RiSendPlaneLine}
-              title={_('Send to Readest')}
-              status={_('Email books to your library')}
-              onClick={() => setSubPage('send')}
-            />
+            {!isAndroidLocalMode() && (
+              <IntegrationRow
+                icon={RiSendPlaneLine}
+                title={_('Send to Readest')}
+                status={_('Email books to your library')}
+                onClick={() => setSubPage('send')}
+              />
+            )}
           </div>
         </div>
       </div>
 
       <BoxedList title={_('AI')} data-setting-id='settings.integrations.aiServices'>
         <AIServicesRow icon={PiSparkle} onOpen={() => setSubPage('ai-services')} />
-        <NavigationRow
-          icon={PiPlugsConnected}
-          title={_('MCP Server')}
-          status={_('Let AI apps read your library, highlights and notes')}
-          data-setting-id='settings.integrations.mcp'
-          onClick={() => setSubPage('mcp')}
-        />
+        {!isAndroidLocalMode() && (
+          <NavigationRow
+            icon={PiPlugsConnected}
+            title={_('MCP Server')}
+            status={_('Let AI apps read your library, highlights and notes')}
+            data-setting-id='settings.integrations.mcp'
+            onClick={() => setSubPage('mcp')}
+          />
+        )}
       </BoxedList>
 
       {appService?.isDesktopApp && (
