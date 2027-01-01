@@ -84,6 +84,7 @@ describe('self-hosted deployments', () => {
 describe('isCustomTranslatorAllowed', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
   });
 
   it('allows a subscriber', () => {
