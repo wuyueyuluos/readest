@@ -10,16 +10,12 @@ import { throttle } from '@/utils/throttle';
 import { debounce } from '@/utils/debounce';
 import { eventDispatcher } from '@/utils/event';
 import { useSettingsStore } from '@/store/settingsStore';
-import {
-  isReadestCloudEnabled,
-  getActiveFileSyncBackends,
-} from '@/services/sync/cloudSyncProvider';
+import { isReadestCloudEnabled } from '@/services/sync/cloudSyncProvider';
 import { isDemoBook } from '@/services/demoBooks';
 import { isFeedBook } from '@/services/rss/feedBookUrl';
 import { ensureFeedBookCover } from '@/services/rss/feedBook';
 import { fetchAbsBookCover } from '@/services/audiobookshelf/librarySync';
 import { mergeBookMetadata, shouldApplyRemoteBookMetadata } from '@/services/sync/file/merge';
-import { runFileLibrarySyncPass } from '@/services/sync/file/runLibrarySync';
 import {
   pickFresherReadingStatus,
   needsCoverRefresh,
@@ -119,12 +115,9 @@ export const useBooksSync = () => {
       // logged out (file sync has no Readest account dependency); the
       // native pull below still requires `user`.
       const settingsNow = useSettingsStore.getState().settings;
-      const backends = getActiveFileSyncBackends(settingsNow);
-      const readest = isReadestCloudEnabled(settingsNow);
-      const runFilePass = backends.length > 0;
-      const runNativePull = readest && !!user;
+      const runNativePull = isReadestCloudEnabled(settingsNow) && !!user;
 
-      if (!runFilePass && !runNativePull) return;
+      if (!runNativePull) return;
       if (isPullingRef.current) return;
 
       isPullingRef.current = true;
@@ -136,18 +129,6 @@ export const useBooksSync = () => {
         // started, and would show its outcome only — a file-pass failure
         // masking a native pull that then succeeds, or a book count that
         // ignores what the native pull actually synced.
-        let fileSynced = 0;
-        let fileSucceeded = false;
-        if (runFilePass) {
-          const result = await runFileLibrarySyncPass(envConfig, _);
-          // A run that could not write library.json converged NOTHING, however
-          // many books it uploaded: peers read membership, tombstones and the
-          // uploaded-file record from that one file. Reporting it as "N books
-          // synced" is what let #5900 go unnoticed for so long.
-          fileSucceeded = result !== null && !result.indexPushFailed && !result.failures;
-          fileSynced = result?.booksSynced ?? 0;
-        }
-
         let nativeSynced = 0;
         if (runNativePull) {
           const library = useLibraryStore.getState().library;
@@ -164,16 +145,9 @@ export const useBooksSync = () => {
         }
 
         if (verbose) {
-          // The native pull swallows its own errors (returns a count, never
-          // throws), so it never contributes a "failed" leg here — matching
-          // its pre-existing standalone behaviour. Only report failure when
-          // every leg that ran actually failed.
-          const succeeded = (runFilePass && fileSucceeded) || runNativePull;
           eventDispatcher.dispatch('toast', {
-            type: succeeded ? 'info' : 'error',
-            message: succeeded
-              ? _('{{count}} book(s) synced', { count: fileSynced + nativeSynced })
-              : _('Sync failed'),
+            type: 'info',
+            message: _('{{count}} book(s) synced', { count: nativeSynced }),
           });
         }
       } finally {
