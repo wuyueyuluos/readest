@@ -1646,12 +1646,7 @@ export async function saveBookCache(
 export async function fetchBookDetails(
   fs: FileSystem,
   book: Book,
-  downloadBookFn: (book: Book) => Promise<void>,
 ): Promise<BookDoc['metadata']> {
-  const fp = getLocalBookFilename(book);
-  if (!(await fs.exists(fp, 'Books')) && book.uploadedAt) {
-    await downloadBookFn(book);
-  }
   const { file } = await loadBookContent(fs, book);
   let bookDoc: BookDoc | undefined;
   try {
