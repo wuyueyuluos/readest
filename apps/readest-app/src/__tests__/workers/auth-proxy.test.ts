@@ -107,7 +107,7 @@ describe('auth proxy worker', () => {
 
       expect(response.status).toBe(200);
       const agent = forwarded().headers.get('user-agent');
-      const wrapped = agent?.match(/^ReadestAuthProxy\\/1 ([A-Za-z0-9+/]+={0,2})$/);
+      const wrapped = agent?.match(/^ReadestAuthProxy\/1 ([A-Za-z0-9+/]+={0,2})$/);
       expect(wrapped).not.toBeNull();
       expect(Buffer.from(wrapped![1]!, 'base64').toString('utf8')).toBe(app);
     });
