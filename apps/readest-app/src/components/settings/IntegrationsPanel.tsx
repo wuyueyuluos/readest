@@ -15,7 +15,6 @@ import {
   RiMarkdownLine,
   RiDiscordLine,
   RiCloudLine,
-  RiCloudFill,
   RiDatabase2Line,
   RiGoogleLine,
   RiMicrosoftLine,
@@ -29,6 +28,8 @@ import {
 import { useAppRouter } from '@/hooks/useAppRouter';
 import { useEnv } from '@/context/EnvContext';
 import { useAuth } from '@/context/AuthContext';
+import { useAuth } from '@/context/AuthContext';
+import { useAppRouter } from '@/hooks/useAppRouter';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useQuotaStats } from '@/hooks/useQuotaStats';
 import { useSettingsStore } from '@/store/settingsStore';
@@ -37,15 +38,15 @@ import { useABSServerStore } from '@/store/absServerStore';
 import { useFileSyncStore } from '@/store/fileSyncStore';
 import { CatalogManager } from '@/app/opds/components/CatalogManager';
 import { saveSysSettings } from '@/helpers/settings';
+import { navigateToLogin, navigateToProfile } from '@/utils/nav';
 import { isCloudSyncAllowed } from '@/utils/access';
-import { isTauriAppPlatform, isWebAppPlatform } from '@/services/environment';
+import { isAndroidLocalMode, isTauriAppPlatform, isWebAppPlatform } from '@/services/environment';
 import { canSignInToAniList } from '@/services/anilist/anilistOAuth';
 import { grimmoryConnection } from '@/services/grimmory/GrimmoryClient';
 import { getGoogleWebClientId } from '@/services/sync/providers/gdrive/buildGoogleDriveProvider';
 import { getMicrosoftClientId } from '@/services/sync/providers/onedrive/buildOneDriveProvider';
 import { isICloudSupportedPlatform } from '@/services/sync/providers/icloud/buildICloudProvider';
 import { getICloudContainerStatus } from '@/utils/bridge';
-import { eventDispatcher } from '@/utils/event';
 import ABSForm from './integrations/ABSForm';
 import BookOrbitForm from './integrations/BookOrbitForm';
 import GrimmoryForm from './integrations/GrimmoryForm';
@@ -124,7 +125,9 @@ type SubPage =
  */
 const IntegrationsPanel: React.FC = () => {
   const _ = useTranslation();
+  const router = useAppRouter();
   const { envConfig, appService } = useEnv();
+  const { user } = useAuth();
   const { settings, requestedSubPage, setRequestedSubPage } = useSettingsStore();
   const opdsCatalogs = useCustomOPDSStore((s) => s.catalogs);
   const opdsCount = opdsCatalogs.filter((c) => !c.deletedAt).length;
@@ -698,12 +701,6 @@ const IntegrationsPanel: React.FC = () => {
     // Web Dropbox loses its sessionStorage token with the tab.
     needsReauth: !canBackendRun('dropbox'),
   });
-  const readestStatus = getReadestCloudRowStatus(_, {
-    signedIn: !!user,
-    planLoading: userProfilePlan === undefined,
-    enabled: readestEnabled,
-  });
-
   const toggleCloudProvider = async (kind: CloudSyncProviderKind, next: boolean) => {
     await persistCloudProviderEnabled(envConfig, kind, next);
   };
