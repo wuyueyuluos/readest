@@ -83,7 +83,7 @@ import { useFlowConnectors, useFlowState } from './integrations/useFlowConnector
 import AIServices from './AIServices';
 import AIServicesRow from './AIServicesRow';
 import SubPageHeader from './SubPageHeader';
-import { BoxedList, NavigationRow, SectionTitle, SettingLabel, Tips } from './primitives';
+import { BoxedList, SectionTitle, SettingLabel, Tips } from './primitives';
 
 type SubPage =
   | 'kosync'
@@ -238,8 +238,7 @@ const IntegrationsPanel: React.FC = () => {
       requestedSubPage === 'notion' ||
       requestedSubPage === 'opds' ||
       requestedSubPage === 'audiobookshelf' ||
-      requestedSubPage === 'send' ||
-      requestedSubPage === 'localsend'
+      requestedSubPage === 'send'
     ) {
       setSubPage(requestedSubPage);
     } else if (requestedSubPage === 'cloudsync') {
