@@ -324,7 +324,7 @@ export default function ReadingStatsTracker({ bookKey }: { bookKey: string }) {
       speedTracker.reset();
       runBestEffort(
         persist(coreRef.current.onClose(nowSec())).then(() => {
-          if (dbRef.current) pushToAllTargets(dbRef.current, true);
+          if (dbRef.current) pushToAllTargets(dbRef.current);
           return undefined;
         }),
       );
