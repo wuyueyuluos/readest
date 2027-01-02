@@ -128,7 +128,6 @@ interface BookshelfProps {
   handleShowDetailsBook: (book: Book) => void;
   handleLibraryNavigation: (targetGroup: string, shelfId?: string) => void;
   /** Direct (non-queued) downloads only; queue transfers are read from the store. */
-  booksTransferProgress: { [key: string]: number };
   contentSearch: ContentSearchRequest | null;
   onSearchContents: () => void;
   onSearchProgress?: (value: number | null) => void;
@@ -152,7 +151,6 @@ const Bookshelf: React.FC<BookshelfProps> = ({
   handleSetSelectMode,
   handleShowDetailsBook,
   handleLibraryNavigation,
-  booksTransferProgress,
   contentSearch,
   onSearchContents,
   onSearchProgress,
@@ -1295,13 +1293,11 @@ const Bookshelf: React.FC<BookshelfProps> = ({
             setLoading={setLoading}
             toggleSelection={(_id, extend) => toggleSelection(item, shelf.id, extend)}
             handleGroupBooks={groupSelectedBooks}
-            handleBookDownload={handleBookDownload}
             handleBookDelete={handleBookDelete}
             handleSetSelectMode={handleSetSelectMode}
             handleShowDetailsBook={handleShowDetailsBook}
             handleLibraryNavigation={(group) => handleLibraryNavigation(group, shelf.id)}
             handleUpdateReadingStatus={handleUpdateReadingStatus}
-            transferProgress={'hash' in item ? (booksTransferProgress[item.hash] ?? null) : null}
             showTimeRemaining={
               resolveBookshelfMetadataSort(shelf).by === 'timeRemaining' ||
               resolveBookshelfMetadataSort(shelf).thenBy === 'timeRemaining'
@@ -1324,7 +1320,6 @@ const Bookshelf: React.FC<BookshelfProps> = ({
       handleShowDetailsBook,
       handleLibraryNavigation,
       handleUpdateReadingStatus,
-      booksTransferProgress,
       showSeriesIndex,
       dragDisabled,
     ],
