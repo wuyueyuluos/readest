@@ -25,7 +25,6 @@ import {
   RiRssLine,
   RiSendPlaneLine,
   RiSubtractLine,
-  RiWifiLine,
 } from 'react-icons/ri';
 import { useEnv } from '@/context/EnvContext';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -71,7 +70,6 @@ const ICONS: Record<ConnectorId, React.ElementType> = {
   obsidian: RiMarkdownLine,
   audiobookshelf: RiHeadphoneLine,
   opds: RiRssLine,
-  localsend: RiWifiLine,
   send: RiSendPlaneLine,
   webdav: RiCloudLine,
   gdrive: RiGoogleLine,
