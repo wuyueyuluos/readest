@@ -100,7 +100,6 @@ interface BookshelfItemProps {
   isSelectMode: boolean;
   itemSelected: boolean;
   /** A direct download's progress; a queued one is read from the store here. */
-  transferProgress: number | null;
   setLoading: React.Dispatch<React.SetStateAction<boolean>>;
   /** `extend`: Shift was held, so select up to the last clicked item (#6632). */
   toggleSelection: (hash: string, extend?: boolean) => void;
@@ -125,7 +124,6 @@ const BookshelfItem: React.FC<BookshelfItemProps> = ({
   coverOnly = false,
   isSelectMode,
   itemSelected,
-  transferProgress,
   setLoading,
   toggleSelection,
   handleGroupBooks,
@@ -546,7 +544,7 @@ const BookshelfItem: React.FC<BookshelfItemProps> = ({
               isSelectMode={isSelectMode}
               bookSelected={itemSelected}
               opening={opening}
-              transferProgress={transferProgress ?? queuedProgress}
+              transferProgress={queuedProgress}
               showBookDetailsModal={showBookDetailsModal}
               showTimeRemaining={showTimeRemaining}
               seriesIndex={seriesIndex}
