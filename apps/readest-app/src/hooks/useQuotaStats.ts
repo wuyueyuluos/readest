@@ -7,10 +7,6 @@ import {
   getTranslationPlanData,
   getUserProfilePlan,
 } from '@/utils/access';
-import {
-  setCachedCustomizationPurchased,
-  setCachedUserPlan,
-} from '@/services/sync/cloudSyncProvider';
 import { useTranslation } from './useTranslation';
 
 export const useQuotaStats = (briefName = false) => {
@@ -28,14 +24,7 @@ export const useQuotaStats = (briefName = false) => {
 
   useEffect(() => {
     if (!user || !token) {
-      // Signing out must clear the module-level caches. They are read
-      // synchronously by non-React gates, so a stale entitlement would leave a
-      // signed-out session looking premium. Falling back to the restrictive
-      // side matches how these caches are documented to behave before the
-      // first auth resolution.
       setUserProfilePlan(undefined);
-      setCachedUserPlan(undefined);
-      setCachedCustomizationPurchased(false);
       return;
     }
 
@@ -69,11 +58,6 @@ export const useQuotaStats = (briefName = false) => {
     };
     const profilePlan = getUserProfilePlan(token);
     setUserProfilePlan(profilePlan);
-    // Non-React modules (transferManager, syncCategories) need the plan
-    // synchronously for the cloud-sync provider gate; cache it here, the
-    // one place the plan is resolved from the JWT.
-    setCachedUserPlan(profilePlan);
-    setCachedCustomizationPurchased(customizationPurchased);
     setQuotas([storageQuota, translationQuota]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, customizationPurchased]);
