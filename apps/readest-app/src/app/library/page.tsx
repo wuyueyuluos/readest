@@ -37,7 +37,6 @@ import { saveBookMetadataEdit } from '@/services/bookMetadataEdit';
 import { eventDispatcher } from '@/utils/event';
 import { transferManager } from '@/services/transferManager';
 import { purgeCloudBookData } from '@/services/purgeCloudBookData';
-import { isReadestCloudStorageActive } from '@/services/sync/cloudSyncProvider';
 import { getFilename, joinScannedPath } from '@/utils/path';
 import {
   extractCollectionPack,
@@ -63,8 +62,6 @@ import { useLibraryRefresh } from './hooks/useLibraryRefresh';
 import { useTheme } from '@/hooks/useTheme';
 import { useUICSS } from '@/hooks/useUICSS';
 import { useDemoBooks } from './hooks/useDemoBooks';
-import { useBooksSync } from './hooks/useBooksSync';
-import { useLibraryFileSync } from './hooks/useLibraryFileSync';
 import { useBookTransferActions } from './hooks/useBookTransferActions';
 import { useAbsOfflineDownload } from './hooks/useAbsOfflineDownload';
 import { useAutoImportFolders } from './hooks/useAutoImportFolders';
@@ -259,9 +256,6 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
   const {
     library: libraryBooks,
     libraryLoaded: libraryLoadedFromDisk,
-    isSyncing,
-    isPullingLibrary,
-    syncProgress,
     updateBook,
     updateBooks,
     setLibrary,
@@ -278,9 +272,6 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
     useShallow((s) => ({
       library: s.library,
       libraryLoaded: s.libraryLoaded,
-      isSyncing: s.isSyncing,
-      isPullingLibrary: s.isPullingLibrary,
-      syncProgress: s.syncProgress,
       updateBook: s.updateBook,
       updateBooks: s.updateBooks,
       setLibrary: s.setLibrary,
@@ -454,12 +445,6 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
   useKeepOffline(libraryLoaded);
   useAudioDownloadResume();
 
-  const { pullLibrary, pushLibrary } = useBooksSync();
-  // Library-scoped auto-sync for the active third-party cloud provider (WebDAV /
-  // Google Drive): keeps library.json current on import / delete / book-close,
-  // parity with useBooksSync. No-op when no provider is enabled.
-  useLibraryFileSync();
-  useLibraryRefresh(scroller, pullLibrary);
   useInboxDrainer();
   const { isDragging } = useDragDropImport();
   useShortcuts({
@@ -1201,8 +1186,6 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
       importNeedsSave = false;
     }
 
-    pushLibrary();
-
     if (!options.silent && failedImports.length > 1) {
       setFailedImportsModal(failedImports);
     } else if (!options.silent && failedImports.length === 1) {
@@ -1331,7 +1314,7 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
   const { openBook } = useOpenBook({ setLoading, handleBookDownload });
 
   const handleBookDelete = (deleteAction: DeleteAction) => {
-    return async (book: Book, syncBooks = true) => {
+    return async (book: Book) => {
       const deletionMessages = {
         both: _('Book deleted: {{title}}', { title: book.title }),
         cloud: _('Deleted cloud backup of the book: {{title}}', { title: book.title }),
@@ -1370,7 +1353,6 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
           }
           await updateBook(envConfig, book);
           clearBookData(book.hash);
-          if (syncBooks) pushLibrary();
         }
 
         // Cloud deletion. The transfer queue only speaks to Readest storage, so a
@@ -1412,9 +1394,8 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
     for (const { hash } of books) {
       // A sync may have changed the book since, or removed its copy.
       const book = useLibraryStore.getState().getBookByHash(hash);
-      if (book && canRemoveFromDeviceOnly(book)) await handleBookDelete('local')(book, false);
+      if (book && canRemoveFromDeviceOnly(book)) await handleBookDelete('local')(book);
     }
-    pushLibrary();
   };
 
   // Audiobookshelf offline downloads (#6256): the shelf's context menu asks
@@ -1522,7 +1503,6 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
         if (!rows) return false;
         await updateBooks(envConfig, rows, { skipSave: true });
         if (user) queueBookUpload(rows[0]!, useSettingsStore.getState().settings);
-        pushLibrary();
         return true;
       } finally {
         setLoading(false);
@@ -2196,12 +2176,6 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
     handleBookUpload,
     handleBookDownload,
     handleBookDelete: handleBookDelete('both'),
-    // Readest storage only. A third-party provider mirrors the library, so
-    // removing just its cloud copy is not expressible: the next sync would
-    // upload the still-local book straight back (#5084).
-    handleBookDeleteCloudBackup: isReadestCloudStorageActive(settings)
-      ? handleBookDelete('cloud')
-      : undefined,
     handleBookDeleteLocalCopy: handleBookDelete('local'),
     handleBookPurge: handleBookDelete('purge'),
     handleBookMetadataUpdate: handleUpdateMetadata,
@@ -2226,12 +2200,10 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
         appService?.hasRoundedWindow && isRoundedWindow && 'window-border rounded-window',
       )}
     >
-      {(loading || isSyncing || isPullingLibrary) && (
+      {loading && (
         <div
           className={clsx(
             'fixed inset-0 z-50 flex items-center justify-center',
-            // The pull alone can take minutes, or hang: keep the empty library usable meanwhile.
-            !loading && !isSyncing && 'pointer-events-none',
           )}
         >
           <Spinner loading />
@@ -2251,7 +2223,6 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
             <LibraryHeader
               isSelectMode={isSelectMode}
               isSelectAll={isSelectAll}
-              onPullLibrary={pullLibrary}
               onImportBooksFromFiles={handleImportBooksFromFiles}
               onImportPastedText={() => setShowImportPastedText(true)}
               onImportBooksFromDirectory={
@@ -2285,16 +2256,6 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
               )}
               value={librarySearchProgress ?? 0}
               max={100}
-            />
-            <progress
-              aria-label={_('Library Sync Progress')}
-              aria-hidden={isSyncing ? 'false' : 'true'}
-              className={clsx(
-                'progress progress-success absolute bottom-0 left-0 right-0 h-1 translate-y-[2px] transition-opacity duration-200 sm:translate-y-[4px]',
-                isSyncing ? 'opacity-100' : 'opacity-0',
-              )}
-              value={syncProgress * 100}
-              max='100'
             />
           </div>
           {currentGroupPath && (
@@ -2385,7 +2346,6 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
                   handleShowDetailsBook={handleShowDetailsBook}
                   handleLibraryNavigation={handleLibraryNavigation}
                   booksTransferProgress={booksTransferProgress}
-                  handlePushLibrary={pushLibrary}
                   onSearchContents={() => handleSearchTargetChange('text')}
                   onSearchProgress={setLibrarySearchProgress}
                   contentSearch={
@@ -2461,7 +2421,7 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
       <LocalSendManager />
       <UpdaterWindow />
       <MigrateDataWindow />
-      <BackupWindow onPullLibrary={pullLibrary} />
+      <BackupWindow />
       <CacheManagerWindow />
       {isSettingsDialogOpen && <SettingsDialog bookKey={''} />}
       {showCatalogManager && <CatalogDialog onClose={handleDismissOPDSDialog} />}
