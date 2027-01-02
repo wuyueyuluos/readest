@@ -6,10 +6,6 @@ import { useEnv } from '@/context/EnvContext';
 import { isTauriAppPlatform } from '@/services/environment';
 import { eventDispatcher } from '@/utils/event';
 import { isGoogleOAuthRedirectUrl } from '@/services/sync/providers/gdrive/auth/reverseDnsRedirect';
-import { isOneDriveOAuthRedirectUrl } from '@/services/sync/providers/onedrive/microsoftOAuthConfig';
-import { isDropboxOAuthRedirectUrl } from '@/services/sync/providers/dropbox/dropboxOAuthConfig';
-import { isAniListOAuthRedirectUrl } from '@/services/anilist/anilistOAuth';
-import { isGrimmoryOidcRedirectUrl } from '@/services/grimmory/grimmoryOidc';
 import { isOPDSAuthCallbackUrl } from '@/app/opds/utils/opdsAuth';
 
 interface SingleInstancePayload {
@@ -86,10 +82,6 @@ export function useAppUrlIngress() {
       const appUrls = urls.filter(
         (url) =>
           !isGoogleOAuthRedirectUrl(url) &&
-          !isOneDriveOAuthRedirectUrl(url) &&
-          !isDropboxOAuthRedirectUrl(url) &&
-          !isAniListOAuthRedirectUrl(url) &&
-          !isGrimmoryOidcRedirectUrl(url) &&
           !isOPDSAuthCallbackUrl(url),
       );
       if (!appUrls.length) return;
