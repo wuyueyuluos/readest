@@ -9,7 +9,6 @@ import {
 import { useSettingsStore } from '@/store/settingsStore';
 import { isReadestCloudStorageActive } from '@/services/sync/cloudSyncProvider';
 import { recordFlow } from '@/services/sync/dataFlow/log';
-import { isSyncCategoryEnabled } from '@/services/sync/syncCategories';
 import { TranslationFunc } from '@/hooks/useTranslation';
 import { createProgressThrottle, ProgressHandler, ProgressPayload } from '@/utils/transfer';
 import { eventDispatcher } from '@/utils/event';
@@ -82,8 +81,7 @@ class TransferManager {
    */
   isBookUploadAllowed(): boolean {
     return (
-      isReadestCloudStorageActive(useSettingsStore.getState().settings) &&
-      isSyncCategoryEnabled('book')
+      isReadestCloudStorageActive(useSettingsStore.getState().settings)
     );
   }
 
