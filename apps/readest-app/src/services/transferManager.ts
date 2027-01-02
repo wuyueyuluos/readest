@@ -721,7 +721,6 @@ class TransferManager {
     }
     const book = this.getLibrary!().find((b) => b.hash === transfer.bookHash);
     const provider = useTransferStore.getState().transfers[transfer.id]?.provider;
-    const settings = useSettingsStore.getState().settings;
     const isAudiobook = book?.format === 'ABS';
     // runFileBookDownload knows which backend served the file and records it.
     if (provider && provider !== 'readest') return;
