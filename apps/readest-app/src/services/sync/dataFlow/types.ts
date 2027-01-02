@@ -20,7 +20,6 @@ export type ConnectorId =
   | 'obsidian'
   | 'audiobookshelf'
   | 'opds'
-  | 'localsend'
   | 'send'
   | FileSyncBackendKind;
 
