@@ -3,11 +3,10 @@ import { AppService } from '@/types/system';
 import {
   useTransferStore,
   TransferItem,
-  TransferType,
 } from '@/store/transferStore';
 import { recordFlow } from '@/services/sync/dataFlow/log';
 import { TranslationFunc } from '@/hooks/useTranslation';
-import { createProgressThrottle, ProgressHandler, ProgressPayload } from '@/utils/transfer';
+import { createProgressThrottle, ProgressPayload } from '@/utils/transfer';
 import { eventDispatcher } from '@/utils/event';
 import { isAbsOfflineCapable, isAudiobook } from '@/utils/audiobook';
 import { isMetered } from '@/utils/network';
@@ -24,8 +23,6 @@ const RETRY_DELAY_BASE_MS = 2000;
 // transferSpeed changes every call so the store's no-op guard cannot help)
 // (Sentry READEST-2).
 const PROGRESS_THROTTLE_MS = 100;
-// Quota failures in a batch import arrive one per book as transfers drain;
-// collapse them into one summary toast per burst instead of N identical toasts.
 
 interface PersistedQueueData {
   schemaVersion?: number;
@@ -46,13 +43,16 @@ class TransferManager {
   private getLibrary: (() => Book[]) | null = null;
   private updateBook: ((book: Book) => Promise<void>) | null = null;
   private _: TranslationFunc | null = null;
-  private transfersUnsub: (() => void) | null = null;
   private readyResolve: () => void = () => {};
   private readyPromise: Promise<void> = new Promise<void>((resolve) => {
     this.readyResolve = resolve;
   });
 
   private constructor() {}
+
+  private isDeferred(transfer: TransferItem): boolean {
+    return (!!transfer.isAutomatic && isMetered()) || this.waitingRetries.has(transfer.id);
+  }
 
   static getInstance(): TransferManager {
     if (!TransferManager.instance) {
@@ -343,11 +343,8 @@ class TransferManager {
 
       // Quota exhaustion is permanent for this account state; retrying
       // burns three backoff rounds per book for the same 403.
-      const isQuotaError = errorMessage.includes('Insufficient storage quota');
-
       // A file that can't be imported is the same after another download.
       if (
-        !isQuotaError &&
         !(error instanceof ImportError) &&
         currentTransfer &&
         currentTransfer.retryCount < currentTransfer.maxRetries
@@ -381,8 +378,6 @@ class TransferManager {
               type: 'error',
               message: _('Please log in to continue'),
             });
-          } else if (isQuotaError) {
-            this.recordQuotaFailure();
           } else {
             const errorMessages = getTransferMessages(transfer, _).failure;
 
