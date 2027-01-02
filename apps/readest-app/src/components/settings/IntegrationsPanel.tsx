@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { RiBookShelfLine, RiDiscordLine, RiRssLine } from 'react-icons/ri';
+import { RiBookShelfLine, RiRssLine } from 'react-icons/ri';
 import { PiSparkle } from 'react-icons/pi';
 import { useEnv } from '@/context/EnvContext';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -98,8 +98,7 @@ const IntegrationsPanel: React.FC = () => {
           <div className='card eink-bordered border-base-200 bg-base-100 overflow-hidden border'>
             <div className='divide-base-200 divide-y'>
               <SettingsSwitchRow
-                icon={RiDiscordLine}
-                title={_('Show on Discord')}
+                label={_('Show on Discord')}
                 description={_("Display what I'm reading on Discord")}
                 checked={settings.discordRichPresenceEnabled}
                 onChange={toggleDiscordPresence}

@@ -50,10 +50,6 @@ import { useBackgroundTexture } from '@/hooks/useBackgroundTexture';
 import { useAutoFocus } from '@/hooks/useAutoFocus';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useEinkMode } from '@/hooks/useEinkMode';
-import { bookOrbitProgressProvider } from '../hooks/bookOrbitProgressProvider';
-import { grimmoryProgressProvider } from '../hooks/grimmoryProgressProvider';
-import { useKOSync } from '../hooks/useKOSync';
-import { useFileSync } from '../hooks/useFileSync';
 import {
   addFallbackFonts,
   applyEinkModeAttribute,
@@ -169,7 +165,6 @@ import AutoscrollIndicator from './AutoscrollIndicator';
 import AutoScrollControl from './AutoScrollControl';
 import AutoScrollSpeedOverlay from './AutoScrollSpeedOverlay';
 import Spinner from '@/components/Spinner';
-import KOSyncConflictResolver from './KOSyncResolver';
 import ImageViewer from './ImageViewer';
 import type { PinnedImageData } from './PinnedImage';
 import ImageContextMenu from './ImageContextMenu';
@@ -190,9 +185,8 @@ const isLandscapeBox = (el: Element) => {
   return width > height;
 };
 
-// The hooks that follow the reading position (progress sync and save, KOSync, file sync, the
-// translation of the shown page) subscribe to the progress, which every page turn writes. Here they
-// re-render on a turn without the viewer and everything it holds.
+// Keep local progress saving and Audiobookshelf progress support. Third-party
+// reading-sync providers and cloud-file sync are removed from this Android build.
 const PositionFollowers: React.FC<{
   bookKey: string;
   viewRef: React.RefObject<FoliateView | null>;
@@ -200,25 +194,8 @@ const PositionFollowers: React.FC<{
   useProgressSync(bookKey);
   useABSProgressSync(bookKey);
   useProgressAutoSave(bookKey);
-  const syncs = [
-    useKOSync(bookKey),
-    useKOSync(bookKey, bookOrbitProgressProvider),
-    useKOSync(bookKey, grimmoryProgressProvider),
-  ];
-  useFileSync(bookKey);
   useTextTranslation(bookKey, viewRef.current);
-
-  return syncs.map((sync, i) =>
-    sync.syncState === 'conflict' && sync.conflictDetails ? (
-      <KOSyncConflictResolver
-        key={i}
-        details={sync.conflictDetails}
-        onResolveWithLocal={sync.resolveWithLocal}
-        onResolveWithRemote={sync.resolveWithRemote}
-        onClose={sync.resolveWithLocal}
-      />
-    ) : null,
-  );
+  return null;
 };
 
 // Foliate rounds a location down, so the book's last page reads total / total.

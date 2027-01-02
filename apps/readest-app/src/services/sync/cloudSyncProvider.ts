@@ -179,6 +179,7 @@ export const getActiveFileSyncBackends = (
   settings: SystemSettings | null | undefined,
   plan?: UserPlan,
 ): FileSyncBackendKind[] => {
+  if (isAndroidLocalMode()) return [];
   const gate = resolveCloudSyncGate(settings, plan);
   return gate.paused ? [] : gate.backends;
 };
