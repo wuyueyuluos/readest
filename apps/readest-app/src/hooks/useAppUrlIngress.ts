@@ -5,7 +5,6 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 import { useEnv } from '@/context/EnvContext';
 import { isTauriAppPlatform } from '@/services/environment';
 import { eventDispatcher } from '@/utils/event';
-import { isGoogleOAuthRedirectUrl } from '@/services/sync/providers/gdrive/auth/reverseDnsRedirect';
 import { isOPDSAuthCallbackUrl } from '@/app/opds/utils/opdsAuth';
 
 interface SingleInstancePayload {
@@ -75,13 +74,8 @@ export function useAppUrlIngress() {
     // and native-side listener bookkeeping in lockstep.
 
     const dispatch = (urls: string[], action?: 'VIEW' | 'SEND') => {
-      // Drop Google OAuth redirects at the source: the Drive sign-in runner
-      // captures them via its own single-instance / onOpenUrl listeners, and
-      // they must never reach a consumer (the book-import path would otherwise
-      // mistake the reverse-DNS redirect URL for a file to open).
       const appUrls = urls.filter(
         (url) =>
-          !isGoogleOAuthRedirectUrl(url) &&
           !isOPDSAuthCallbackUrl(url),
       );
       if (!appUrls.length) return;
