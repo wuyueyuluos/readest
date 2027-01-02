@@ -878,16 +878,6 @@ const actionItems = [
     labelKey: _('Open Last Book on Start'),
     keywords: ['open', 'last', 'book', 'start', 'resume'],
   },
-  {
-    id: 'action.about',
-    labelKey: _('About Readest'),
-    keywords: ['about', 'readest', 'version', 'info'],
-  },
-  {
-    id: 'action.telemetry',
-    labelKey: _('Help improve Readest'),
-    keywords: ['telemetry', 'analytics', 'improve', 'statistics'],
-  },
 ];
 
 // The panel a settings item's id names (`settings.<panel>.<item>`): Settings opens a search
@@ -917,8 +907,6 @@ export interface CommandRegistryOptions {
   toggleScreenWakeLock: () => void;
   reloadPage: () => void;
   toggleOpenLastBooks: () => void;
-  showAbout: () => void;
-  toggleTelemetry: () => void;
   isDesktop: boolean;
   isMobile: boolean;
   isMobileApp: boolean;
@@ -1076,20 +1064,6 @@ export const buildCommandRegistry = (options: CommandRegistryOptions): CommandIt
       id: 'action.openLastBooks',
       action: options.toggleOpenLastBooks,
       isAvailable: () => isDesktop,
-    }),
-  );
-
-  items.push(
-    createActionItem({
-      id: 'action.about',
-      action: options.showAbout,
-    }),
-  );
-
-  items.push(
-    createActionItem({
-      id: 'action.telemetry',
-      action: options.toggleTelemetry,
     }),
   );
 
