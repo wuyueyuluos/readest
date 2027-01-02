@@ -109,7 +109,6 @@ interface BookshelfItemProps {
     book: Book,
     options?: { redownload?: boolean; queued?: boolean },
   ) => Promise<boolean>;
-  handleBookUpload: (book: Book, syncBooks?: boolean) => Promise<boolean>;
   handleBookDelete: (book: Book, syncBooks?: boolean) => Promise<boolean>;
   handleSetSelectMode: (selectMode: boolean) => void;
   handleShowDetailsBook: (book: Book) => void;
@@ -134,7 +133,6 @@ const BookshelfItem: React.FC<BookshelfItemProps> = ({
   setLoading,
   toggleSelection,
   handleGroupBooks,
-  handleBookUpload,
   handleBookDownload,
   handleSetSelectMode,
   handleShowDetailsBook,
@@ -265,31 +263,6 @@ const BookshelfItem: React.FC<BookshelfItemProps> = ({
         text: _('Search on Goodreads'),
         action: async () => {
           openExternalUrl(getGoodreadsSearchUrl(getBookGoodreadsQuery(book)));
-        },
-      },
-      download: {
-        text: _('Download Book'),
-        action: async () => {
-          handleBookDownload(book, { queued: true });
-        },
-      },
-      upload: {
-        text: _('Upload Book'),
-        action: async () => {
-          handleBookUpload(book);
-        },
-      },
-      offlineDownload: {
-        text: _('Download for Offline'),
-        action: async () => {
-          // The library page owns the premium gate (useAbsOfflineDownload).
-          eventDispatcher.dispatch('abs-offline-download', { book });
-        },
-      },
-      offlineRemove: {
-        text: _('Remove Offline Download'),
-        action: async () => {
-          eventDispatcher.dispatch('abs-offline-remove', { book });
         },
       },
       sendNearby: {
@@ -579,8 +552,6 @@ const BookshelfItem: React.FC<BookshelfItemProps> = ({
               bookSelected={itemSelected}
               opening={opening}
               transferProgress={transferProgress ?? queuedProgress}
-              handleBookUpload={handleBookUpload}
-              handleBookDownload={handleBookDownload}
               showBookDetailsModal={showBookDetailsModal}
               showTimeRemaining={showTimeRemaining}
               seriesIndex={seriesIndex}
