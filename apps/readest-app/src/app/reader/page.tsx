@@ -8,7 +8,6 @@ import { useOpenWithBooks } from '@/hooks/useOpenWithBooks';
 import { useOpenLaunchLinks } from '@/hooks/useOpenLaunchLinks';
 import { useHomeScreenWidgets } from '@/hooks/useHomeScreenWidgets';
 import { useCoverScreen } from '@/hooks/useCoverScreen';
-import { useOpenShareLink } from '@/hooks/useOpenShareLink';
 import { useOpenDeviceLink } from '@/hooks/useOpenDeviceLink';
 import { useClipUrlIngress } from '@/hooks/useClipUrlIngress';
 import { useRestoreLibraryOnRelaunch } from '@/hooks/useRestoreLibraryOnRelaunch';
@@ -29,7 +28,6 @@ export default function Page() {
   useOpenLaunchLinks();
   useHomeScreenWidgets();
   useCoverScreen();
-  useOpenShareLink();
   useOpenDeviceLink();
   useClipUrlIngress();
   useRestoreLibraryOnRelaunch();
