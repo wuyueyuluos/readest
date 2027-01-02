@@ -55,7 +55,6 @@ mod font_preview;
 mod linux_display;
 #[cfg(all(target_os = "linux", any(feature = "cef", test)))]
 mod linux_single_instance;
-mod localsend;
 #[cfg(target_os = "macos")]
 mod macos;
 mod media_proxy;
@@ -758,17 +757,6 @@ pub fn run() {
             media_proxy::get_media_file_url,
             web_browser::set_web_browser_status,
             web_browser::extract_web_browser_archive,
-            localsend::commands::localsend_start,
-            localsend::commands::localsend_stop,
-            localsend::commands::localsend_get_status,
-            localsend::commands::localsend_list_devices,
-            localsend::commands::localsend_announce,
-            localsend::commands::localsend_set_discoverable,
-            localsend::commands::localsend_is_alive,
-            localsend::commands::localsend_respond,
-            localsend::commands::localsend_cancel_receive,
-            localsend::commands::localsend_send_files,
-            localsend::commands::localsend_cancel_send,
             #[cfg(desktop)]
             spawn_fresh_browser::spawn_fresh_browser,
             nightly_update::verify_update_signature,
@@ -909,7 +897,6 @@ pub fn run() {
                 let discord_client = Arc::new(Mutex::new(discord_rpc::DiscordRpcClient::new()));
                 app.manage(discord_client);
             }
-            app.manage(localsend::LocalSendState::default());
 
             #[cfg(windows)]
             let start_in_tray = windows::tray::init(app.handle());
@@ -1271,8 +1258,7 @@ mod tests {
     fn https_requests_offer_post_quantum_key_exchange() {
         use std::io::Read;
 
-        // A process has one provider and LocalSend's tests may install ring
-        // first, so check in a process of our own.
+        // A process has one TLS provider, so check in a process of our own.
         const CHILD: &str = "READEST_TEST_TLS_PROVIDER";
         if std::env::var_os(CHILD).is_none() {
             let output = std::process::Command::new(std::env::current_exe().unwrap())
