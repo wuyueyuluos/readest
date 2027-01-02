@@ -42,21 +42,10 @@ import { useResponsiveSize } from '@/hooks/useResponsiveSize';
 import { useDeviceControlStore } from '@/store/deviceStore';
 import { useFoliateEvents } from '../../hooks/useFoliateEvents';
 import { useRendererInputListeners } from '../../hooks/useRendererInputListeners';
-import { useBookOrbitNotesSync } from '../../hooks/useBookOrbitNotesSync';
-import { useGrimmoryNotesSync } from '../../hooks/useGrimmoryNotesSync';
-import { useNotesSync } from '../../hooks/useNotesSync';
-import { useReadwiseSync } from '../../hooks/useReadwiseSync';
-import { useHardcoverSync } from '../../hooks/useHardcoverSync';
-import { usePageboundSync } from '../../hooks/usePageboundSync';
-import { useNeoDBSync } from '../../hooks/useNeoDBSync';
-import { useAniListSync } from '../../hooks/useAniListSync';
-import { useNotionSync } from '../../hooks/useNotionSync';
-import { useObsidianSync } from '../../hooks/useObsidianSync';
 import { useTextSelector } from '../../hooks/useTextSelector';
 import { useXRayAutoUpdate } from '../../hooks/useXRayAutoUpdate';
 import { useXRayNames } from '../../hooks/useXRayNames';
 import { useSaveBooknoteNoteText } from '../../hooks/useSaveBooknoteNoteText';
-import KOSyncConflictResolver from '../KOSyncResolver';
 import { getPdfCfiRange } from '@/utils/pdfText';
 import { placeToolbar, Point, Position, Rect, TextSelection } from '@/utils/sel';
 import {
@@ -178,10 +167,7 @@ const isSameRange = (a: Range, b: Range) =>
   a.endContainer === b.endContainer &&
   a.endOffset === b.endOffset;
 
-// A page turn writes the book's progress and location. What follows them, drawing the shown page's
-// annotations, the BookOrbit and Grimmory notes passes and the Hardcover, Pagebound and NeoDB
-// position pushes, lives here, so a turn re-renders this and not the annotator with its popups and
-// toolbars. It also asks before a Hardcover pull moves the reader.
+// Keep location-sensitive annotation overlay work separate from the heavier annotator UI.
 const PositionFollowers: React.FC<{
   bookKey: string;
   annotationIndex: AnnotationIndex;
@@ -191,12 +177,6 @@ const PositionFollowers: React.FC<{
   const progress = useBookProgress(bookKey);
   useXRayAutoUpdate(bookKey, progress?.location);
   useXRayNames(bookKey, getView(bookKey), progress?.location, contentEpoch);
-  useBookOrbitNotesSync(bookKey);
-  useGrimmoryNotesSync(bookKey);
-  const { pullPrompt, resolvePull } = useHardcoverSync(bookKey);
-  usePageboundSync(bookKey);
-  useNeoDBSync(bookKey);
-  useAniListSync(bookKey);
 
   useEffect(() => {
     if (!progress) return;
@@ -232,14 +212,7 @@ const PositionFollowers: React.FC<{
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [progress, annotationIndex, contentEpoch]);
 
-  return pullPrompt ? (
-    <KOSyncConflictResolver
-      details={pullPrompt}
-      onResolveWithLocal={() => resolvePull(false)}
-      onResolveWithRemote={() => resolvePull(true)}
-      onClose={() => resolvePull(false)}
-    />
-  ) : null;
+  return null;
 };
 
 // Below `sm` (or short landscape) the note editor and the dictionary are bottom
@@ -277,10 +250,6 @@ const Annotator: React.FC<{ bookKey: string; contentInsets: Insets; gridInsets?:
 
   const saveBooknoteNoteText = useSaveBooknoteNoteText(bookKey);
 
-  useNotesSync(bookKey);
-  useReadwiseSync(bookKey);
-  useNotionSync(bookKey);
-  useObsidianSync(bookKey);
 
   useEffect(() => {
     void loadCustomDictionaries(envConfig).catch((error) => {
