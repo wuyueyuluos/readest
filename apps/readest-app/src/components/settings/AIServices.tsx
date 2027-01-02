@@ -1,16 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { useAuth } from '@/context/AuthContext';
 import { useEnv } from '@/context/EnvContext';
-import { useAppRouter } from '@/hooks/useAppRouter';
 import { useTranslation } from '@/hooks/useTranslation';
 import {
   ensureCustomTranslatorsLoaded,
   useCustomTranslatorStore,
 } from '@/store/customTranslatorStore';
-import { isCustomTranslatorAllowed, isSelfHosted } from '@/utils/access';
-import { isAndroidLocalMode } from '@/services/environment';
+import { isCustomTranslatorAllowed } from '@/utils/access';
 import { getTargetLang } from '@/utils/misc';
-import { navigateToLogin, navigateToProfile } from '@/utils/nav';
 import { BoxedList, NavigationRow, Tips } from './primitives';
 import AddButton from './AddButton';
 import CustomTranslatorEditor from './CustomTranslatorEditor';
@@ -30,18 +26,12 @@ const AIServices: React.FC<{ parentLabel: string; onBack: () => void }> = ({
   onBack,
 }) => {
   const _ = useTranslation();
-  const router = useAppRouter();
   const { envConfig } = useEnv();
-  const { token, user } = useAuth();
-  const allowed = isCustomTranslatorAllowed(token);
-  // Android local mode has no Readest account: hide the server-hosted AI row.
-  const hasCloud = !isSelfHosted() && !isAndroidLocalMode();
+  const allowed = isCustomTranslatorAllowed(null);
   const [editing, setEditing] = useState<Editing>(undefined);
   const services = useCustomTranslatorStore((s) => s.translators).filter(
     (t) => allowed && !t.deletedAt && t.type !== 'deepl',
   );
-  // The account page has the week's AI credits, and the plans.
-  const openAccount = () => (user ? navigateToProfile(router) : navigateToLogin(router));
 
   useEffect(() => {
     ensureCustomTranslatorsLoaded(envConfig);
@@ -70,15 +60,8 @@ const AIServices: React.FC<{ parentLabel: string; onBack: () => void }> = ({
         onBack={onBack}
       />
       <div className='space-y-2'>
-        {(hasCloud || services.length > 0) && (
+        {services.length > 0 && (
           <BoxedList>
-            {hasCloud && (
-              <NavigationRow
-                title={_('Readest Cloud AI')}
-                status={user ? _('Included with your account') : _('Sign in to use it.')}
-                onClick={openAccount}
-              />
-            )}
             {services.map((s) => (
               <NavigationRow
                 key={s.id}
@@ -92,14 +75,6 @@ const AIServices: React.FC<{ parentLabel: string; onBack: () => void }> = ({
                 onClick={() => setEditing(s.id)}
               />
             ))}
-            {!allowed && (
-              <NavigationRow
-                title={_('Add AI Service')}
-                status={_('Use AI models with your own API key')}
-                badge={_('Premium')}
-                onClick={openAccount}
-              />
-            )}
           </BoxedList>
         )}
         {allowed && (
@@ -109,13 +84,6 @@ const AIServices: React.FC<{ parentLabel: string; onBack: () => void }> = ({
         )}
       </div>
       <Tips>
-        {hasCloud && (
-          <li>
-            {_(
-              'Readest Cloud AI works with Context Dictionary and X-Ray, not translation, and uses your weekly AI credits',
-            )}
-          </li>
-        )}
         <li>
           {_('To use your own service for Context Dictionary or X-Ray, choose it in Dictionaries')}
         </li>
