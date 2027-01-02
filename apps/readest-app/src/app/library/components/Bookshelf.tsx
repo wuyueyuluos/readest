@@ -39,7 +39,6 @@ import {
   findSelectedManualGroup,
   resolveCurrentShelfBooks,
   selectAbsOfflineBooks,
-  selectDownloadableBooks,
   unfinishedSeriesUpTo,
   withReadingStatus,
 } from '../utils/libraryUtils';
@@ -126,7 +125,6 @@ interface BookshelfProps {
     book: Book,
     options?: { redownload?: boolean; queued?: boolean; silent?: boolean },
   ) => Promise<boolean>;
-  handleBookUpload: (book: Book, syncBooks?: boolean) => Promise<boolean>;
   handleBookDelete: (book: Book, syncBooks?: boolean) => Promise<boolean>;
   handleBookPurge: (book: Book, syncBooks?: boolean) => Promise<boolean>;
   handleBookDeleteLocalCopy: (book: Book, syncBooks?: boolean) => Promise<boolean>;
@@ -152,7 +150,6 @@ const Bookshelf: React.FC<BookshelfProps> = ({
   onScrollerRef,
   handleImportBooks,
   onMergeBooks,
-  handleBookUpload,
   handleBookDownload,
   handleBookDelete,
   handleBookPurge,
@@ -699,10 +696,8 @@ const Bookshelf: React.FC<BookshelfProps> = ({
     // off to Mail / Messages / WeChat / AirDrop / etc. Backed by
     // tauri-plugin-sharekit via appService.saveFile({ share: true }).
     //
-    // This is intentionally distinct from the per-item "Share Book"
-    // context menu, which uploads the book to the readest backend and
-    // generates a public link. "Send" is offline file egress; "Share
-    // Book" is remote collaboration. They share zero infra.
+    // This sends the selected local book file through the operating system's
+    // share sheet; it does not upload the book to a cloud service.
     //
     // Linux has no system share sheet, and Windows is intentionally
     // disabled (issue #4343 — WebView2's native share UI blocks the main
@@ -1015,12 +1010,6 @@ const Bookshelf: React.FC<BookshelfProps> = ({
           .filter((book): book is Book => book?.format === 'EPUB' && !book.deletedAt)
       : [];
 
-  // Bulk download (#5244): a selected group stands in for every book it shows,
-  // which is how a 300-book folder gets onto a new device in one action. Only
-  // worth computing while the select-mode bar is up.
-  const downloadableBooks = isSelectMode
-    ? selectDownloadableBooks(selectedBooks, sortedBookshelfItems, filteredBooks)
-    : [];
   // Audiobookshelf audiobooks have no cloud copy; Download keeps them on the
   // device instead (#6256), which needs a native filesystem.
   const absOfflineBooks =
@@ -1075,41 +1064,10 @@ const Bookshelf: React.FC<BookshelfProps> = ({
     });
   };
 
-  const downloadSelectedBooks = async () => {
-    const books = downloadableBooks;
-    if (books.length === 0 && absOfflineBooks.length === 0) return;
+  const downloadSelectedBooks = () => {
+    if (absOfflineBooks.length === 0) return;
     handleSetSelectMode(false);
-    // The library page owns the premium gate (useAbsOfflineDownload).
-    if (absOfflineBooks.length > 0) {
-      eventDispatcher.dispatch('abs-offline-download', { books: absOfflineBooks });
-    }
-    if (books.length === 0) return;
-    // One summary up front rather than a toast per book: the Readest Cloud
-    // path returns as soon as each book is queued, but a file backend
-    // actually fetches them, and either way the user needs immediate feedback
-    // that the batch started.
-    eventDispatcher.dispatch('toast', {
-      type: 'info',
-      timeout: 2000,
-      message: _('Downloading {{count}} book(s)', { count: books.length }),
-    });
-    // Batched like the bulk delete path so a file backend isn't hit with
-    // hundreds of simultaneous fetches.
-    const concurrency = 20;
-    let failed = 0;
-    for (let i = 0; i < books.length; i += concurrency) {
-      const batch = books.slice(i, i + concurrency);
-      const results = await Promise.all(
-        batch.map((book) => handleBookDownload(book, { queued: true, silent: true })),
-      );
-      failed += results.filter((ok) => !ok).length;
-    }
-    if (failed > 0) {
-      eventDispatcher.dispatch('toast', {
-        type: 'error',
-        message: _('Failed to download {{count}} book(s)', { count: failed }),
-      });
-    }
+    eventDispatcher.dispatch('abs-offline-download', { books: absOfflineBooks });
   };
 
   const { openBook } = useOpenBook({ setLoading, handleBookDownload });
@@ -1342,7 +1300,6 @@ const Bookshelf: React.FC<BookshelfProps> = ({
             setLoading={setLoading}
             toggleSelection={(_id, extend) => toggleSelection(item, shelf.id, extend)}
             handleGroupBooks={groupSelectedBooks}
-            handleBookUpload={handleBookUpload}
             handleBookDownload={handleBookDownload}
             handleBookDelete={handleBookDelete}
             handleSetSelectMode={handleSetSelectMode}
@@ -1367,7 +1324,6 @@ const Bookshelf: React.FC<BookshelfProps> = ({
       selectedBookSet,
       toggleSelection,
       groupSelectedBooks,
-      handleBookUpload,
       handleBookDownload,
       handleBookDelete,
       handleSetSelectMode,
@@ -1518,7 +1474,7 @@ const Bookshelf: React.FC<BookshelfProps> = ({
           }
           sendNearbyEnabled={isTauriAppPlatform() && isLocalSendEnabled()}
           onSendNearby={sendSelectedNearby}
-          canDownload={downloadableBooks.length + absOfflineBooks.length > 0}
+          canDownload={absOfflineBooks.length > 0}
           onOpen={openSelectedBooks}
           onGroup={groupSelectedBooks}
           onTag={tagSelectedBooks}
