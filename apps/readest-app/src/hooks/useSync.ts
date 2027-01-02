@@ -214,6 +214,8 @@ export function useSync(bookKey?: string) {
     bookId?: string,
     metaHash?: string,
   ) => {
+    // Cloud account sync is disabled in this Android-focused build.
+    return 0;
     setSyncing(true);
     setSyncError(null);
     if (bookKey) begin(bookKey);
@@ -308,7 +310,9 @@ export function useSync(bookKey?: string) {
     }
   };
 
-  const pushChanges = async (payload: SyncData): Promise<boolean> => {
+  const pushChanges = async (_payload: SyncData): Promise<boolean> => {
+    // Cloud account sync is disabled in this Android-focused build.
+    return false;
     setSyncing(true);
     setSyncError(null);
     if (bookKey) begin(bookKey);
