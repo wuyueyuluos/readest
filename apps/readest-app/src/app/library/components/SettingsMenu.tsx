@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { PiUserCircle, PiUserCircleCheck, PiGear, PiChartBar, PiCardsThree } from 'react-icons/pi';
 import { PiSun, PiMoon } from 'react-icons/pi';
 import { TbMusicDown, TbSunMoon } from 'react-icons/tb';
-import { MdCloudSync, MdSync, MdSyncProblem, MdOutlineSensors } from 'react-icons/md';
+import { MdCloudSync, MdOutlineSensors } from 'react-icons/md';
 
 import { useAppRouter } from '@/hooks/useAppRouter';
 import { isTauriAppPlatform, isWebAppPlatform } from '@/services/environment';
@@ -21,7 +21,6 @@ import { useUserActions } from '@/hooks/useUserActions';
 import { useLibraryStore } from '@/store/libraryStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useTranslation } from '@/hooks/useTranslation';
-import { useCloudSyncStatus } from '@/hooks/useCloudSyncStatus';
 import { useResponsiveSize } from '@/hooks/useResponsiveSize';
 import { useTransferQueue } from '@/hooks/useTransferQueue';
 import { useTTSDownloadStore } from '@/store/ttsDownloadStore';
@@ -100,7 +99,7 @@ const SettingsMenu: React.FC<SettingsMenuProps> = ({ onPullLibrary, setIsDropdow
     openAppLockDialogInStore(mode);
     setIsDropdownOpen?.(false);
   };
-  const { isSyncing, setLibrary } = useLibraryStore();
+  const { setLibrary } = useLibraryStore();
   const { stats, hasActiveTransfers, setIsTransferQueueOpen } = useTransferQueue();
 
   const openTransferQueue = () => {
@@ -137,11 +136,6 @@ const SettingsMenu: React.FC<SettingsMenuProps> = ({ onPullLibrary, setIsDropdow
 
   const handleUserProfile = () => {
     navigateToProfile(router);
-    setIsDropdownOpen?.(false);
-  };
-
-  const handleSyncSettings = () => {
-    navigateToProfile(router, 'sync');
     setIsDropdownOpen?.(false);
   };
 
@@ -269,11 +263,6 @@ const SettingsMenu: React.FC<SettingsMenuProps> = ({ onPullLibrary, setIsDropdow
     setSavedBookCoverForLockScreen(newValue);
   };
 
-  const handleSyncLibrary = () => {
-    onPullLibrary(true, true);
-    setIsDropdownOpen?.(false);
-  };
-
   const avatarUrl = user?.user_metadata?.['picture'] || user?.user_metadata?.['avatar_url'];
   const userFullName = user?.user_metadata?.['full_name'];
   const userDisplayName = userFullName ? userFullName.split(' ')[0] : null;
@@ -289,27 +278,6 @@ const SettingsMenu: React.FC<SettingsMenuProps> = ({ onPullLibrary, setIsDropdow
   const savedBookCoverPath = settings.savedBookCoverForLockScreenPath;
   const coverDir = savedBookCoverPath ? savedBookCoverPath.split('/').pop() : 'Images';
   const savedBookCoverDescription = `💾 ${coverDir}/last-book-cover.png`;
-
-  // The sync row reports the health of whatever the user selected. Native
-  // cursors freeze while Readest Cloud is off (the book/progress/note channels
-  // are gated), so the file engine's timestamps have to stand in.
-  // Shared with the reader's View menu (#5910) so both surfaces answer "is my
-  // sync healthy?" identically. The hook gates the native cursors on whether
-  // Readest Cloud is actually enabled and drops backends that cannot run right
-  // now (a web Google Drive whose token expired is still `enabled` but silently
-  // skipped, so counting it would inflate the count and lend its stale
-  // lastSyncedAt to "Synced X ago").
-  const syncStatus = useCloudSyncStatus(
-    Math.max(
-      settings.lastSyncedAtBooks || 0,
-      settings.lastSyncedAtConfigs || 0,
-      settings.lastSyncedAtNotes || 0,
-    ),
-  );
-  const fileBackendCount = syncStatus.providers.filter((p) => p.kind !== 'readest').length;
-  // Hoisted out of the `_()` call below: i18next-scanner parses the options
-  // object with esprima, which chokes on TypeScript's `!` non-null assertion.
-  const firstProviderName = syncStatus.providers[0]?.name ?? '';
 
   return (
     <Menu
@@ -337,30 +305,6 @@ const SettingsMenu: React.FC<SettingsMenuProps> = ({ onPullLibrary, setIsDropdow
           }
         >
           <ul className='ms-0 flex flex-col ps-0 before:hidden'>
-            <MenuItem
-              label={syncStatus.label}
-              Icon={syncStatus.needsSignIn || syncStatus.failed ? MdSyncProblem : MdSync}
-              labelClass='ps-2 pe-1 mx-0!'
-              iconClassName={
-                (user && isSyncing) || syncStatus.syncing ? 'animate-reverse-spin' : ''
-              }
-              onClick={handleSyncLibrary}
-              description={
-                fileBackendCount === 0
-                  ? undefined
-                  : syncStatus.providers.length > 1
-                    ? // Several providers named in full would overrun the row; show a
-                      // count. `count` (not a plain var) so i18next applies each
-                      // locale's plural rule — the common case is exactly 2, where
-                      // Slavic/Arabic paucal forms differ from the generic plural.
-                      _('Library sync via {{count}} providers', {
-                        count: syncStatus.providers.length,
-                      })
-                    : _('Library sync via {{provider}}', {
-                        provider: firstProviderName,
-                      })
-              }
-            />
             {quotas.length > 0 && (
               <button
                 onClick={handleUserProfile}
@@ -374,7 +318,6 @@ const SettingsMenu: React.FC<SettingsMenuProps> = ({ onPullLibrary, setIsDropdow
             )}
             <MenuItem label={_('Account')} onClick={handleUserProfile} />
             <MenuItem label={_('Sign Out')} onClick={onLogout} />
-            <MenuItem label={_('Sync Settings')} onClick={handleSyncSettings} />
           </ul>
         </MenuItem>
       ) : (
