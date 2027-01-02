@@ -1,5 +1,4 @@
 import { SystemSettings } from '@/types/settings';
-import { applySyncBooksAutoEnable } from '@/services/sync/cloudSyncProvider';
 import {
   AppPlatform,
   AppService,
@@ -135,7 +134,7 @@ export abstract class BaseAppService implements AppService {
 
   protected async runMigrations(
     lastMigrationVersion: number,
-    settings?: SystemSettings,
+    _settings?: SystemSettings,
   ): Promise<void> {
     if (lastMigrationVersion < 20251124) {
       try {
@@ -143,28 +142,6 @@ export abstract class BaseAppService implements AppService {
       } catch (error) {
         console.error('Error migrating to version 20251124:', error);
       }
-    }
-    if (lastMigrationVersion < 20260706 && settings) {
-      try {
-        this.migrate20260706(settings);
-      } catch (error) {
-        console.error('Error migrating to version 20260706:', error);
-      }
-    }
-  }
-
-  /**
-   * Users with WebDAV/Drive already enabled had native Readest Cloud uploads
-   * gated off when cloud sync provider selection shipped; flip syncBooks on
-   * once for every enabled third-party backend so their books keep backing up
-   * somewhere. This force-enables syncBooks a single time even for a user who
-   * had explicitly turned it off — intentional, since the alternative is books
-   * backing up nowhere. Mutates the caller's settings snapshot, which the
-   * caller persists together with migrationVersion.
-   */
-  private migrate20260706(settings: SystemSettings): void {
-    if (applySyncBooksAutoEnable(settings)) {
-      console.log('Migration 20260706: enabled syncBooks for enabled cloud sync backends.');
     }
   }
 
@@ -538,64 +515,6 @@ export abstract class BaseAppService implements AppService {
       temp,
       media,
     );
-  }
-
-  async uploadReplicaFile(
-    kind: string,
-    replicaId: string,
-    filename: string,
-    lfp: string,
-    base: BaseDir,
-    onProgress: ProgressHandler,
-  ) {
-    return CloudSvc.uploadReplicaFileToCloud(this.fs, this.resolveFilePath.bind(this), {
-      kind,
-      replicaId,
-      filename,
-      lfp,
-      base,
-      onProgress,
-    });
-  }
-
-  async downloadReplicaFile(
-    kind: string,
-    replicaId: string,
-    filename: string,
-    lfp: string,
-    base: BaseDir,
-    onProgress?: ProgressHandler,
-  ) {
-    // The native downloader writes with `File::create`, which does not create
-    // parent directories, so a missing bundle dir fails as an opaque
-    // "No such file or directory (os error 2)" (issue #5675). The pull path
-    // only mkdirs when it MINTS a bundle dir for a record it has never seen —
-    // a record whose directory was lost afterwards (custom root dir changed,
-    // external storage cleared), a transfer replayed from the persisted queue,
-    // and Retry All all arrive here with nothing on disk. Book downloads have
-    // always guarded this (see cloudService.downloadBook); do the same here.
-    // `createDir` is recursive, so this is a no-op when the dir exists.
-    const bundleDir = getDirPath(lfp);
-    if (bundleDir) {
-      await this.fs.createDir(bundleDir, base, true);
-    }
-    // Resolve the relative `<bundleDir>/<filename>` lfp against the
-    // replica's base dir before downloading. Mirrors how upload uses
-    // `resolveFilePath(opts.lfp, opts.base)`. Without this, the writer
-    // lands the bytes at the literal lfp (no base prefix) so subsequent
-    // openFile(lfp, base) calls fail with "File not found".
-    const dst = await this.resolveFilePath(lfp, base);
-    return CloudSvc.downloadReplicaFileFromCloud(this, {
-      kind,
-      replicaId,
-      filename,
-      dst,
-      onProgress,
-    });
-  }
-
-  async deleteReplicaBundle(kind: string, replicaId: string, filenames: string[]) {
-    return CloudSvc.deleteReplicaBundleFromCloud(kind, replicaId, filenames);
   }
 
   async uploadBook(book: Book, onProgress?: ProgressHandler): Promise<void> {
