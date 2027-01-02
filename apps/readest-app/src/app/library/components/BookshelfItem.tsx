@@ -25,7 +25,6 @@ import {
   type BookContextMenuItemId,
 } from '@/app/library/utils/libraryUtils';
 import { isTauriAppPlatform, isWebAppPlatform } from '@/services/environment';
-import { isLocalSendEnabled } from '@/services/localsend/devicePrefs';
 import BookItem from './BookItem';
 import GroupItem from './GroupItem';
 import BookContextMenuPopup, { type BookContextMenuItem } from './BookContextMenuPopup';
@@ -300,13 +299,6 @@ const BookshelfItem: React.FC<BookshelfItemProps> = ({
           eventDispatcher.dispatch('abs-offline-remove', { book });
         },
       },
-      sendNearby: {
-        text: _('Send to Nearby Device'),
-        action: async () => {
-          // LocalSendManager hosts the device picker and resolves the file.
-          eventDispatcher.dispatch('localsend-send-books', { books: [book] });
-        },
-      },
       delete: {
         text: _('Delete'),
         action: async () => {
@@ -315,7 +307,6 @@ const BookshelfItem: React.FC<BookshelfItemProps> = ({
       },
     };
     return getBookContextMenuItemIds(book, {
-      localSend: isTauriAppPlatform() && isLocalSendEnabled(),
       absOffline: isTauriAppPlatform(),
     }).map((id) => itemOptions[id]);
   };
