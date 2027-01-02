@@ -3,7 +3,7 @@
 import '@/utils/polyfill';
 import i18n from '@/i18n/i18n';
 import dynamic from 'next/dynamic';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { IconContext } from 'react-icons';
 import { AuthProvider } from '@/context/AuthContext';
 import { AppShellVisibleContext } from '@/context/AppShellContext';
