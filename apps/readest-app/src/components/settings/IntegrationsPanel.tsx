@@ -511,8 +511,40 @@ const IntegrationsPanel: React.FC = () => {
         <ABSForm onBack={() => setSubPage(null)} />
       </div>
     );
-  if (subPage === 'data-flow')
-    return <DataFlowPage onBack={() => setSubPage(null)} onOpenSettings={setSubPage} />;
+  if (subPage === 'data-flow') {
+    const openDataFlowSettings = (id: string) => {
+      switch (id) {
+        case 'kosync':
+        case 'bookorbit':
+        case 'grimmory':
+        case 'webdav':
+        case 'gdrive':
+        case 's3':
+        case 'onedrive':
+        case 'icloud':
+        case 'dropbox':
+        case 'readwise':
+        case 'hardcover':
+        case 'pagebound':
+        case 'neodb':
+        case 'anilist':
+        case 'notion':
+        case 'obsidian':
+        case 'opds':
+        case 'audiobookshelf':
+          setSubPage(id);
+          break;
+        default:
+          break;
+      }
+    };
+    return (
+      <DataFlowPage
+        onBack={() => setSubPage(null)}
+        onOpenSettings={openDataFlowSettings}
+      />
+    );
+  }
 
   const flowProblems = flowConnectors.filter(
     ({ id }) => getConnectorHealth(flowState, id) === 'failed',
