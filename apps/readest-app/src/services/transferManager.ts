@@ -7,10 +7,7 @@ import {
   ReplicaTransferFile,
 } from '@/store/transferStore';
 import { useSettingsStore } from '@/store/settingsStore';
-import {
-  getActiveFileSyncBackends,
-  isReadestCloudStorageActive,
-} from '@/services/sync/cloudSyncProvider';
+import { isReadestCloudStorageActive } from '@/services/sync/cloudSyncProvider';
 import { recordFlow } from '@/services/sync/dataFlow/log';
 import { isSyncCategoryEnabled } from '@/services/sync/syncCategories';
 import { TranslationFunc } from '@/hooks/useTranslation';
@@ -18,7 +15,6 @@ import { createProgressThrottle, ProgressHandler, ProgressPayload } from '@/util
 import { eventDispatcher } from '@/utils/event';
 import { isAbsOfflineCapable, isAudiobook } from '@/utils/audiobook';
 import { isMetered } from '@/utils/network';
-import { isBookOrbitSyncedBook } from '@/services/bookorbit/librarySync';
 import { discardDeletedDownload, getPurgeCount } from '@/services/deletedDownload';
 import { ImportError } from '@/services/errors';
 import { isShelfEntryHash } from '@/services/opds/types';
@@ -727,24 +723,6 @@ class TransferManager {
     const provider = useTransferStore.getState().transfers[transfer.id]?.provider;
     const settings = useSettingsStore.getState().settings;
     const isAudiobook = book?.format === 'ABS';
-    // With no cloud copy to fall back on, this download was the file backends' alone.
-    if (
-      error &&
-      transfer.type === 'download' &&
-      !isAudiobook &&
-      !isReadestCloudStorageActive(settings)
-    ) {
-      for (const connector of getActiveFileSyncBackends(settings)) {
-        recordFlow({
-          connector,
-          direction: 'pull',
-          kind: 'books',
-          bookTitle: transfer.bookTitle,
-          error,
-        });
-      }
-      return;
-    }
     // runFileBookDownload knows which backend served the file and records it.
     if (provider && provider !== 'readest') return;
     recordFlow({
@@ -842,23 +820,11 @@ class TransferManager {
     }
 
     const settings = useSettingsStore.getState().settings;
-    let downloaded = false;
-    if (getActiveFileSyncBackends(settings).length > 0) {
-      const { runFileBookDownload } = await import('@/services/sync/file/runLibrarySync');
-      downloaded = await runFileBookDownload(
-        { getAppService: async () => this.appService! },
-        book,
-        progressHandler,
-        transfer.id,
-      );
+    if (!isReadestCloudStorageActive(settings)) {
+      throw new Error(this._!('Failed to download book: {{title}}', { title: book.title }));
     }
-    if (!downloaded) {
-      if (!isReadestCloudStorageActive(settings)) {
-        throw new Error(this._!('Failed to download book: {{title}}', { title: book.title }));
-      }
-      useTransferStore.getState().setTransferProvider(transfer.id, 'readest');
-      await this.appService!.downloadBook(book, false, false, progressHandler);
-    }
+    useTransferStore.getState().setTransferProvider(transfer.id, 'readest');
+    await this.appService!.downloadBook(book, false, false, progressHandler);
     book.downloadedAt = Date.now();
   }
 
