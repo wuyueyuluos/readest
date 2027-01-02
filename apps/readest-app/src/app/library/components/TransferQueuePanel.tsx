@@ -55,11 +55,7 @@ const formatDateTime = (timestamp: number): string => {
   }
 };
 
-const StatusIcon: React.FC<{
-  status: TransferStatus;
-  type: 'download';
-  size: number;
-}> = ({ status, type, size }) => {
+const StatusIcon: React.FC<{ status: TransferStatus; size: number }> = ({ status, size }) => {
   switch (status) {
     case 'completed':
       return <MdCheckCircle className='text-success' size={size} />;
@@ -70,13 +66,7 @@ const StatusIcon: React.FC<{
     case 'in_progress':
     case 'pending':
     default:
-      return type === 'upload' ? (
-        <MdCloudUpload className='text-primary' size={size} />
-      ) : type === 'delete' ? (
-        <MdDeleteSweep className='text-primary' size={size} />
-      ) : (
-        <MdCloudDownload className='text-primary' size={size} />
-      );
+      return <MdCloudDownload className='text-primary' size={size} />;
   }
 };
 
@@ -88,16 +78,9 @@ const TransferItemRow: React.FC<{
 }> = ({ transfer, onCancel, onRetry, iconSize }) => {
   const _ = useTranslation();
 
-  const completedLabel = {
-    upload: _('Uploaded'),
-    download: _('Downloaded'),
-    delete: _('Deleted'),
-  };
-
   return (
     <div className='hover:bg-base-200 flex items-center gap-3 rounded-lg p-3'>
-      <StatusIcon status={transfer.status} type={transfer.type} size={iconSize} />
-
+      <StatusIcon status={transfer.status} size={iconSize} />
       <div className='min-w-0 flex-1'>
         <div className='truncate font-medium'>{transfer.bookTitle}</div>
         <div className='text-base-content/60 text-xs'>
@@ -120,34 +103,6 @@ const TransferItemRow: React.FC<{
           {' · '}
           {formatDateTime(transfer.completedAt || transfer.startedAt || transfer.createdAt)}
         </div>
-
-        {transfer.status === 'in_progress' && (
-            <>
-              {transfer.progress >= 0
-                ? `${Math.round(transfer.progress)}% - ${formatSpeed(transfer.transferSpeed)}`
-                : transfer.type === 'upload'
-                  ? _('Uploading')
-                  : transfer.type === 'delete'
-                    ? _('Delete')
-                    : _('Downloading')}
-            </>
-          )}
-          {transfer.status === 'pending' && transfer.error && (
-            <span className='text-warning'>{transfer.error}</span>
-          )}
-          {transfer.status === 'pending' && !transfer.error && _('Waiting...')}
-          {transfer.status === 'failed' && (
-            <span className='text-error'>{transfer.error || _('Failed')}</span>
-          )}
-          {transfer.status === 'completed' && (completedLabel[transfer.type] || _('Completed'))}
-          {transfer.status === 'cancelled' &&
-            (transfer.cancelReason === 'policy'
-              ? `${_('Cancelled')} · ${_('Cloud provider switched')}`
-              : _('Cancelled'))}
-          {' · '}
-          {formatDateTime(transfer.completedAt || transfer.startedAt || transfer.createdAt)}
-        </div>
-
         {transfer.status === 'in_progress' && transfer.progress >= 0 && (
           <div className='bg-base-300 mt-1 h-1.5 w-full overflow-hidden rounded-full'>
             <div
@@ -157,7 +112,6 @@ const TransferItemRow: React.FC<{
           </div>
         )}
       </div>
-
       <div className='flex items-center gap-1'>
         {isFailedLikeTransfer(transfer) && (
           <button
