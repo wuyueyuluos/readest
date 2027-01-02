@@ -1354,7 +1354,6 @@ export type BookContextMenuItemId =
   | 'markAbandoned'
   | 'clearStatus'
   | 'showDetails'
-  | 'showInFinder'
   | 'searchGoodreads'
   | 'sendNearby'
   | 'offlineDownload'
@@ -1500,7 +1499,7 @@ export const getBookContextMenuItemIds = (
   ) {
     ids.push('clearStatus');
   }
-  ids.push('showDetails', 'showInFinder', 'searchGoodreads');
+  ids.push('showDetails', 'searchGoodreads');
   if (!isFeedBook(book) && opts?.localSend && (book.downloadedAt || book.filePath)) {
     ids.push('sendNearby');
   }
