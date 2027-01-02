@@ -124,8 +124,6 @@ interface AccountActionsProps {
   onRestorePurchase?: () => void;
   onManageSubscription?: () => void;
   onManageStorage?: () => void;
-  onManageSharedLinks?: () => void;
-  onManageSync?: () => void;
   onRedeemGiftCard?: () => void;
 }
 
@@ -144,8 +142,6 @@ const AccountActions: React.FC<AccountActionsProps> = ({
   onRestorePurchase,
   onManageSubscription,
   onManageStorage,
-  onManageSharedLinks,
-  onManageSync,
   onRedeemGiftCard,
 }) => {
   const _ = useTranslation();
@@ -224,28 +220,12 @@ const AccountActions: React.FC<AccountActionsProps> = ({
             {_('Redeem Gift Card')}
           </button>
         )}
-        {onManageSync && (
-          <button
-            onClick={onManageSync}
-            className='bg-base-300 hover:bg-base-content/15 text-base-content border-base-content/10 eink-bordered w-full rounded-lg border px-6 py-3 font-medium transition-colors duration-150 md:w-auto'
-          >
-            {_('Manage Sync')}
-          </button>
-        )}
         {onManageStorage && (
           <button
             onClick={onManageStorage}
             className='bg-base-300 hover:bg-base-content/15 text-base-content border-base-content/10 eink-bordered w-full rounded-lg border px-6 py-3 font-medium transition-colors duration-150 md:w-auto'
           >
             {_('Manage Storage')}
-          </button>
-        )}
-        {onManageSharedLinks && (
-          <button
-            onClick={onManageSharedLinks}
-            className='bg-base-300 hover:bg-base-content/15 text-base-content border-base-content/10 eink-bordered w-full rounded-lg border px-6 py-3 font-medium transition-colors duration-150 md:w-auto'
-          >
-            {_('Manage Shared Links')}
           </button>
         )}
         <button
