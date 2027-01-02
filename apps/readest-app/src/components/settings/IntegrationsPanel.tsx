@@ -40,7 +40,7 @@ import { CatalogManager } from '@/app/opds/components/CatalogManager';
 import { saveSysSettings } from '@/helpers/settings';
 import { navigateToLogin, navigateToProfile } from '@/utils/nav';
 import { isCloudSyncAllowed } from '@/utils/access';
-import { isAndroidLocalMode, isTauriAppPlatform, isWebAppPlatform } from '@/services/environment';
+import { isTauriAppPlatform, isWebAppPlatform } from '@/services/environment';
 import { canSignInToAniList } from '@/services/anilist/anilistOAuth';
 import { grimmoryConnection } from '@/services/grimmory/GrimmoryClient';
 import { getGoogleWebClientId } from '@/services/sync/providers/gdrive/buildGoogleDriveProvider';
@@ -297,11 +297,7 @@ const IntegrationsPanel: React.FC = () => {
                 })}
               </li>
               <li>
-                {_(
-                  isAndroidLocalMode()
-                    ? 'App settings, reading statistics, and dictionaries stay on this device.'
-                    : 'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
-                )}
+                {_('App settings, reading statistics, and dictionaries stay on this device.')}
               </li>
             </Tips>
           </div>
@@ -329,11 +325,7 @@ const IntegrationsPanel: React.FC = () => {
                 })}
               </li>
               <li>
-                {_(
-                  isAndroidLocalMode()
-                    ? 'App settings, reading statistics, and dictionaries stay on this device.'
-                    : 'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
-                )}
+                {_('App settings, reading statistics, and dictionaries stay on this device.')}
               </li>
             </Tips>
           </div>
@@ -363,11 +355,7 @@ const IntegrationsPanel: React.FC = () => {
             }
             {
               <li>
-                {_(
-                  isAndroidLocalMode()
-                    ? 'App settings, reading statistics, and dictionaries stay on this device.'
-                    : 'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
-                )}
+                {_('App settings, reading statistics, and dictionaries stay on this device.')}
               </li>
             }
             {
@@ -407,11 +395,7 @@ const IntegrationsPanel: React.FC = () => {
                 })}
               </li>
               <li>
-                {_(
-                  isAndroidLocalMode()
-                    ? 'App settings, reading statistics, and dictionaries stay on this device.'
-                    : 'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
-                )}
+                {_('App settings, reading statistics, and dictionaries stay on this device.')}
               </li>
             </Tips>
           </div>
@@ -439,11 +423,7 @@ const IntegrationsPanel: React.FC = () => {
                 })}
               </li>
               <li>
-                {_(
-                  isAndroidLocalMode()
-                    ? 'App settings, reading statistics, and dictionaries stay on this device.'
-                    : 'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
-                )}
+                {_('App settings, reading statistics, and dictionaries stay on this device.')}
               </li>
             </Tips>
           </div>
@@ -469,33 +449,11 @@ const IntegrationsPanel: React.FC = () => {
                 })}
               </li>
               <li>
-                {_(
-                  isAndroidLocalMode()
-                    ? 'App settings, reading statistics, and dictionaries stay on this device.'
-                    : 'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
-                )}
+                {_('App settings, reading statistics, and dictionaries stay on this device.')}
               </li>
             </Tips>
           </div>
         )}
-      </div>
-    );
-  if (subPage === 'readest-cloud')
-    return (
-      <div className='my-4 w-full'>
-        <SubPageHeader
-          parentLabel={_('Integrations')}
-          currentLabel={_('Readest Cloud')}
-          description={_('Sync your library, reading progress, and highlights with Readest Cloud.')}
-          onBack={() => setSubPage(null)}
-        />
-        <BoxedList>
-          <NavigationRow
-            title={_('Account and Storage')}
-            status={_('Manage your plan and stored files')}
-            onClick={() => navigateToProfile(router)}
-          />
-        </BoxedList>
       </div>
     );
   if (subPage === 'readwise')
@@ -620,13 +578,11 @@ const IntegrationsPanel: React.FC = () => {
   // token) can be switched on inline; an unconfigured one must be opened to
   // connect.
   const providers = getCloudSyncProviders(settings);
-  const readestEnabled = isReadestCloudEnabled(settings);
   const cloudGate = resolveCloudSyncGate(settings, userProfilePlan ?? 'free');
   const enabledBackends = cloudGate.backends;
 
   /** Book files have a home when Readest Cloud is on or some backend uploads them. */
   const booksBackedUpBy = (kind: FileSyncBackendKind): boolean =>
-    readestEnabled ||
     enabledBackends.some(
       (k) => k !== kind && (settings[settingsKeyForBackend(k)]?.syncBooks ?? false),
     );
@@ -732,7 +688,7 @@ const IntegrationsPanel: React.FC = () => {
           </button>
         </div>
         <p className='text-base-content/70 text-sm leading-relaxed'>
-          {_('Connect Readest to external services for sync, highlights, and catalogs.')}
+          {_('Connect external services for sync, highlights, and catalogs.')}
         </p>
       </div>
 
@@ -938,11 +894,7 @@ const IntegrationsPanel: React.FC = () => {
                 )}
               </li>
               <li>
-                {_(
-                  isAndroidLocalMode()
-                    ? 'App settings, reading statistics, and dictionaries stay on this device.'
-                    : 'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
-                )}
+                {_('App settings, reading statistics, and dictionaries stay on this device.')}
               </li>
             </Tips>
           </div>
