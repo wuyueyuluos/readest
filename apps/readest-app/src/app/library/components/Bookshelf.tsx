@@ -134,7 +134,6 @@ interface BookshelfProps {
   handleSetSelectMode: (selectMode: boolean) => void;
   handleShowDetailsBook: (book: Book) => void;
   handleLibraryNavigation: (targetGroup: string, shelfId?: string) => void;
-  handlePushLibrary: () => Promise<void>;
   /** Direct (non-queued) downloads only; queue transfers are read from the store. */
   booksTransferProgress: { [key: string]: number };
   contentSearch: ContentSearchRequest | null;
@@ -162,7 +161,6 @@ const Bookshelf: React.FC<BookshelfProps> = ({
   handleSetSelectMode,
   handleShowDetailsBook,
   handleLibraryNavigation,
-  handlePushLibrary,
   booksTransferProgress,
   contentSearch,
   onSearchContents,
@@ -650,7 +648,6 @@ const Bookshelf: React.FC<BookshelfProps> = ({
       const batch = books.slice(i, i + concurrency);
       await Promise.all(batch.map((book) => deleteBook(book, false)));
     }
-    handlePushLibrary();
     // Cancel already closed this run's alert, and a newer run owns the one
     // that may be open now.
     if (run !== deletionRunRef.current) return;
