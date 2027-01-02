@@ -20,7 +20,6 @@ const renderActions = () =>
       selectedBooks={['0123456789abcdef0123456789abcdef']}
       safeAreaBottom={0}
       sendEnabled
-      sendNearbyEnabled
       canDownload
       onOpen={noop}
       onGroup={noop}
@@ -29,7 +28,6 @@ const renderActions = () =>
       onStatus={noop}
       onDownload={noop}
       onSend={noop}
-      onSendNearby={noop}
       onPack={noop}
       onMerge={noop}
       onDelete={noop}
@@ -48,7 +46,7 @@ describe('library select-mode actions', () => {
         document.documentElement.dir = dir;
         const { getAllByRole } = renderActions();
         const buttons = getAllByRole('button');
-        expect(buttons).toHaveLength(12);
+        expect(buttons).toHaveLength(11);
         for (const button of buttons) {
           const rect = button.getBoundingClientRect();
           expect(rect.left, button.textContent ?? '').toBeGreaterThanOrEqual(0);
