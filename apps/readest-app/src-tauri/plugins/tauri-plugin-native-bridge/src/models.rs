@@ -440,35 +440,6 @@ pub struct GetStorefrontRegionCodeResponse {
     pub error: Option<String>,
 }
 
-// ── Sync passphrase keychain ────────────────────────────────────────────
-//
-// Persist the sync passphrase across app launches via the OS keychain
-// so native users don't re-enter it every session. The replica-sync
-// CryptoSession (TS side) reads/writes via these commands; web users
-// keep using the in-memory ephemeral store.
-
-#[derive(Debug, Deserialize, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SetSyncPassphraseRequest {
-    pub passphrase: String,
-}
-
-#[derive(Debug, Deserialize, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SyncPassphraseResponse {
-    pub success: bool,
-    pub error: Option<String>,
-}
-
-#[derive(Debug, Deserialize, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct GetSyncPassphraseResponse {
-    /// Present iff a passphrase is stored. Absent (and `error: None`)
-    /// means "no entry on this device" — caller should prompt.
-    pub passphrase: Option<String>,
-    pub error: Option<String>,
-}
-
 /// Args for the mobile URL-clip flow. Mirrors the public `ClipOptions`
 /// struct in `clip_url.rs` so the JS caller can pass the same payload
 /// to both desktop and mobile without branching. The native side honors
@@ -598,55 +569,6 @@ pub struct ReadShareClipHtmlRequest {
 #[serde(rename_all = "camelCase")]
 pub struct ReadShareClipHtmlResponse {
     pub html: Option<String>,
-}
-
-#[derive(Debug, Deserialize, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SyncKeychainAvailableResponse {
-    pub available: bool,
-    pub error: Option<String>,
-}
-
-// ── Keyed secure key-value store ─────────────────────────────────────────
-//
-// A generic, keyed secret store over the same OS keychain backends as the
-// sync passphrase above, so secrets that aren't the single sync passphrase
-// (the Google Drive OAuth token set, and any future cloud provider's refresh
-// token) get the same cross-launch persistence without each needing its own
-// native command.
-
-#[derive(Debug, Deserialize, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SetSecureItemRequest {
-    pub key: String,
-    pub value: String,
-    /// When true, the item is stored device-bound (iOS: ThisDeviceOnly
-    /// accessibility) so it does not migrate to another device (#7558).
-    /// Absent for existing callers, which keep the default storage.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub device_bound: Option<bool>,
-}
-
-#[derive(Debug, Deserialize, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct GetSecureItemRequest {
-    pub key: String,
-}
-
-#[derive(Debug, Deserialize, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SecureItemResponse {
-    pub success: bool,
-    pub error: Option<String>,
-}
-
-#[derive(Debug, Deserialize, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct GetSecureItemResponse {
-    /// Present iff an item is stored under the key. Absent (and `error: None`)
-    /// means "no entry on this device".
-    pub value: Option<String>,
-    pub error: Option<String>,
 }
 
 /// Result of a deep e-ink full screen refresh. `success: false` means no
