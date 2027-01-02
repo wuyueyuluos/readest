@@ -47,7 +47,7 @@ export const useSettingsSync = () => {
           const appService = await envConfig.getAppService();
           const fromDisk = await appService.loadSettings();
           const { settings, setSettings } = useSettingsStore.getState();
-          const merged = mergeSyncedGlobalSettings(settings, fromDisk, payload);
+          const merged = mergeSyncedGlobalSettings(settings, fromDisk);
           setSettings(merged);
           // The language and E-Ink Mode show only once they are applied (#8546).
           const { uiLanguage, isEink } = merged.globalViewSettings;
