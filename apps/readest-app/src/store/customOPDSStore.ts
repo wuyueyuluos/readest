@@ -34,7 +34,7 @@ interface OPDSStoreState {
 export const useCustomOPDSStore = create<OPDSStoreState>((set, get) => ({
   catalogs: [],
   loading: false,
-  getAvailableCatalogs: () => get().catalogs.sort(compareForDisplay),
+  getAvailableCatalogs: () => get().catalogs.filter((c) => !c.deletedAt).sort(compareForDisplay),
   getCatalog: (id) => get().catalogs.find((c) => c.id === id),
   findByUrl: (url) => {
     const normalized = url.trim().toLowerCase();
@@ -51,6 +51,7 @@ export const useCustomOPDSStore = create<OPDSStoreState>((set, get) => ({
       showNew: input.showNew ?? false,
       redownloadUpdated: input.redownloadUpdated ?? false,
       addedAt: input.addedAt ?? existing?.addedAt ?? Date.now(),
+      deletedAt: undefined,
     };
     set((state) => {
       const idx = state.catalogs.findIndex((c) => c.id === catalog.id);
@@ -98,7 +99,7 @@ export const useCustomOPDSStore = create<OPDSStoreState>((set, get) => ({
   },
   loadCustomOPDSCatalogs: async () => {
     try {
-      const persisted = useSettingsStore.getState().settings?.opdsCatalogs ?? [];
+      const persisted = (useSettingsStore.getState().settings?.opdsCatalogs ?? []).filter((c) => !c.deletedAt);
       const baseTime = Date.now();
       set({
         catalogs: persisted.map((catalog, index) => ({
