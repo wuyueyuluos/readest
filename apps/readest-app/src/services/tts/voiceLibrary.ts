@@ -6,11 +6,9 @@ import {
   CUSTOM_TTS_PROVIDER_ID,
   OpenAICompatibleSpeechProvider,
 } from './providers/openaiCompatible';
-import { ReadestVoiceProvider } from './providers/readest';
-import { isAndroidLocalMode } from '@/services/environment';
 import { MULTILINGUAL_LANG, type TTSVoice, type TTSVoicesGroup } from './types';
 import { groupProviderVoices as group } from './voiceGroups';
-import { getNativeClient, READEST_TTS_ENGINE } from './voicePreview';
+import { getNativeClient } from './voicePreview';
 import { WebSpeechClient } from './WebSpeechClient';
 
 // Every voice this device can read with, for choosing a language's default
@@ -34,8 +32,6 @@ export const loadVoiceLibrary = async ({
   customAllowed: boolean;
 }): Promise<VoiceLibrary> => {
   const edge = new EdgeSpeechProvider();
-  const readest = new ReadestVoiceProvider();
-  const includeReadestVoice = !isAndroidLocalMode();
   const custom = new OpenAICompatibleSpeechProvider(customServices, async () => customAllowed);
   const neutts = new NeuTTSProvider();
   const web = new WebSpeechClient();
@@ -43,11 +39,8 @@ export const loadVoiceLibrary = async ({
     appService?.isAndroidApp || appService?.isIOSApp || appService?.isLinuxApp
       ? getNativeClient()
       : null;
-  const [edgeVoices, readestVoices, customVoices] = await Promise.all([
+  const [edgeVoices, customVoices] = await Promise.all([
     edge.getAllVoices(),
-    includeReadestVoice
-      ? readest.getAllVoices().catch(() => [] as TTSVoice[])
-      : Promise.resolve([] as TTSVoice[]),
     custom.getAllVoices().catch(() => [] as TTSVoice[]),
     web.init(),
     native && !native.initialized ? native.init().catch(() => false) : null,
@@ -57,7 +50,7 @@ export const loadVoiceLibrary = async ({
     ...(native?.initialized ? await native.getAllVoices() : []),
   ];
   const languages = new Set(
-    [...customVoices, ...readestVoices, ...edgeVoices, ...systemVoices]
+    [...customVoices, ...edgeVoices, ...systemVoices]
       .map((voice) => voice.lang.split('-')[0]!.toLowerCase())
       .filter((lang) => lang && lang !== MULTILINGUAL_LANG),
   );
@@ -72,7 +65,6 @@ export const loadVoiceLibrary = async ({
       return [
         ...group(custom, CUSTOM_TTS_PROVIDER_ID, customVoices, lang, false),
         ...group(neutts, NEUTTS_PROVIDER_ID, neuttsVoices, lang, false),
-        ...(includeReadestVoice ? group(readest, READEST_TTS_ENGINE, readestVoices, lang, false) : []),
         ...group(edge, edge.id, edgeVoices, lang, false),
         ...(native?.initialized ? await native.getVoices(lang) : []),
         ...(await web.getVoices(lang)),
