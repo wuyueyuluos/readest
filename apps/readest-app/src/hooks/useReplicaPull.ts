@@ -87,6 +87,8 @@ export interface UseReplicaPullOpts {
 }
 
 const REPLICA_PULL_DEFAULT_DELAY_MS = 5_000;
+// Readest Cloud account-level replica synchronization is disabled in this build.
+const REPLICA_SYNC_ENABLED = false;
 /** Periodic incremental-pull cadence for long-lived foreground tabs. */
 const REPLICA_PULL_PERIODIC_INTERVAL_MS = 5 * 60 * 1000;
 /**
@@ -775,6 +777,7 @@ export const useReplicaPull = ({
   }, [user]);
 
   useEffect(() => {
+    if (!REPLICA_SYNC_ENABLED) return;
     if (!appService) return;
     if (!user) return;
 
