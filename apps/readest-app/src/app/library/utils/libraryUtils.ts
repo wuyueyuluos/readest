@@ -1390,7 +1390,6 @@ export type BookContextMenuItemId =
   | 'download'
   | 'upload'
   | 'share'
-  | 'sendNearby'
   | 'offlineDownload'
   | 'offlineRemove'
   | 'delete';
@@ -1521,7 +1520,7 @@ export const pickFresherMetadata = (
  */
 export const getBookContextMenuItemIds = (
   book: Book,
-  opts?: { localSend?: boolean; absOffline?: boolean },
+  opts?: { absOffline?: boolean },
 ): BookContextMenuItemId[] => {
   const ids: BookContextMenuItemId[] = ['select', 'group'];
   ids.push(book.readingStatus === 'finished' ? 'markUnread' : 'markFinished');
@@ -1552,8 +1551,6 @@ export const getBookContextMenuItemIds = (
     // Share is offered for any local-or-uploaded book; the dialog uploads first
     // if the book hasn't been pushed yet.
     if ((book.downloadedAt || book.uploadedAt) && !isAudiobook(book)) ids.push('share');
-    // LocalSend needs the file on this device; cloud-only books are excluded.
-    if (opts?.localSend && (book.downloadedAt || book.filePath)) ids.push('sendNearby');
   }
   // Keep an Audiobookshelf book's media on the device (#6256); needs a native
   // filesystem, so the caller enables it on Tauri only.
