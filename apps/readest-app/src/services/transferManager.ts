@@ -210,8 +210,8 @@ class TransferManager {
     }
 
     // ABS books stream from the server; there is no local file to upload.
-    // A BookOrbit book stays out of cloud storage: the server holds the file.
-    if (isAudiobook(book) || isBookOrbitSyncedBook(book)) return null;
+    // Audiobookshelf books stay on their configured server.
+    if (isAudiobook(book)) return null;
 
     // Readest Cloud storage is not written to while a third-party
     // provider is selected. Before settings hydrate the entry is queued
@@ -722,7 +722,6 @@ class TransferManager {
     const book = this.getLibrary!().find((b) => b.hash === transfer.bookHash);
     const provider = useTransferStore.getState().transfers[transfer.id]?.provider;
     const isAudiobook = book?.format === 'ABS';
-    // runFileBookDownload knows which backend served the file and records it.
     if (provider && provider !== 'readest') return;
     recordFlow({
       connector: isAudiobook ? 'audiobookshelf' : 'readest-cloud',
