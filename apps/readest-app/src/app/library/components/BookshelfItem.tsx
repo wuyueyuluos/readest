@@ -105,10 +105,6 @@ interface BookshelfItemProps {
   /** `extend`: Shift was held, so select up to the last clicked item (#6632). */
   toggleSelection: (hash: string, extend?: boolean) => void;
   handleGroupBooks: () => void;
-  handleBookDownload: (
-    book: Book,
-    options?: { redownload?: boolean; queued?: boolean },
-  ) => Promise<boolean>;
   handleBookDelete: (book: Book, syncBooks?: boolean) => Promise<boolean>;
   handleSetSelectMode: (selectMode: boolean) => void;
   handleShowDetailsBook: (book: Book) => void;
@@ -133,7 +129,6 @@ const BookshelfItem: React.FC<BookshelfItemProps> = ({
   setLoading,
   toggleSelection,
   handleGroupBooks,
-  handleBookDownload,
   handleSetSelectMode,
   handleShowDetailsBook,
   handleLibraryNavigation,
@@ -157,7 +152,7 @@ const BookshelfItem: React.FC<BookshelfItemProps> = ({
       pressWasDragged.current = true;
   }, [dragActive]);
   const { settings } = useSettingsStore();
-  const { openBook } = useOpenBook({ setLoading, handleBookDownload });
+  const { openBook } = useOpenBook({ setLoading });
   // Each card reads its own book's queued download, so a progress tick redraws
   // that card alone rather than the whole shelf (#8489). A direct download's
   // progress, passed in, wins as before.
