@@ -10,7 +10,7 @@ import { useThemeStore } from '@/store/themeStore';
 import { useReaderStore } from '@/store/readerStore';
 import { useBookViewState } from '@/app/reader/hooks/useBookViewState';
 import { useFirstPageShown } from '@/app/reader/hooks/useFirstPageShown';
-import { useBookData, useBookDataStore } from '@/store/bookDataStore';
+import { useBookData } from '@/store/bookDataStore';
 import { useSidebarStore } from '@/store/sidebarStore';
 import { useNotebookStore } from '@/store/notebookStore';
 import { useTranslation } from '@/hooks/useTranslation';
