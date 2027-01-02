@@ -675,11 +675,6 @@ export async function installNightlyUpdate(
   await invoke<void>('install_nightly_update', { endpoint, channel });
 }
 
-export interface ICloudContainerStatusResponse {
-  available: boolean;
-  documentsPath?: string;
-}
-
 export interface ICloudEnsureDownloadedRequest {
   path: string;
   timeoutMs?: number;
