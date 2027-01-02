@@ -2,27 +2,17 @@ import clsx from 'clsx';
 import { useState } from 'react';
 import { MdCheckCircle, MdCheckCircleOutline, MdOutlineOfflinePin } from 'react-icons/md';
 import {
-  LiaCloudUploadAltSolid,
-  LiaCloudDownloadAltSolid,
   LiaHeadphonesSolid,
   LiaInfoCircleSolid,
-  LiaSyncAltSolid,
 } from 'react-icons/lia';
 
 import { Book } from '@/types/book';
 import { useEnv } from '@/context/EnvContext';
-import { useAuth } from '@/context/AuthContext';
-import { useRouter } from 'next/navigation';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useResponsiveSize } from '@/hooks/useResponsiveSize';
 import { LibraryCoverFitType, LibraryViewModeType } from '@/types/settings';
-import { navigateToLogin } from '@/utils/nav';
-import { isReadestCloudStorageActive } from '@/services/sync/cloudSyncProvider';
-import { isFeedBook } from '@/services/rss/feedBookUrl';
-import { isBookOrbitSyncedBook } from '@/services/bookorbit/librarySync';
-import { isShelfEntryHash } from '@/services/opds/types';
-import { isAbsEbook, isAudiobook } from '@/utils/audiobook';
+import { isAudiobook } from '@/utils/audiobook';
 import { formatAuthors, formatDescription, formatSeries, printedNumber } from '@/utils/book';
 import { splitDuration } from '@/utils/time';
 import { INDETERMINATE_PROGRESS } from '@/utils/transfer';
@@ -43,8 +33,6 @@ interface BookItemProps {
   /** Tapped and on its way to the reader (e-ink mode only, see useBookTap). */
   opening?: boolean;
   transferProgress: number | null;
-  handleBookUpload: (book: Book) => void;
-  handleBookDownload: (book: Book, options?: { redownload?: boolean; queued?: boolean }) => void;
   showBookDetailsModal: (book: Book) => void;
   showTimeRemaining: boolean;
   /** Badged on the cover inside a series group, where the breadcrumb names the series. */
@@ -64,16 +52,12 @@ const BookItem: React.FC<BookItemProps> = ({
   bookSelected,
   opening = false,
   transferProgress,
-  handleBookUpload,
-  handleBookDownload,
   showBookDetailsModal,
   showTimeRemaining,
   seriesIndex,
   pageCount,
 }) => {
   const _ = useTranslation();
-  const router = useRouter();
-  const { user } = useAuth();
   const { appService } = useEnv();
   const { settings } = useSettingsStore();
   const showSpine = skeuomorphicCovers ?? settings.librarySkeuomorphicCovers;
@@ -112,46 +96,6 @@ const BookItem: React.FC<BookItemProps> = ({
   // entry is removed once the transfer settles, including at 100%.
   const isTransferring = transferProgress !== null;
   const isIndeterminate = transferProgress === INDETERMINATE_PROGRESS;
-  // Progress is rendered as a cover overlay, so the cloud action hides while a
-  // transfer is active: same condition as the overlay, so a book can never show
-  // neither. A feed book has no file to move either way, so it never gets a
-  // cloud action, which would only queue a transfer that fails (#5307). Same
-  // for an ABS book: it streams from the server and never has
-  // uploadedAt/downloadedAt set, so without this check the action would render
-  // forever and Upload would always fail.
-  const isCloudOnly = isBookOrbitSyncedBook(book) || !!book.uploadedAt;
-  const hasUpdate = !!book.downloadedAt && !!book.metadata?.bookOrbitUpdate;
-  const hasCloudAction =
-    !isTransferring &&
-    !isFeedBook(book) &&
-    !isAudiobook(book) &&
-    (isBookOrbitSyncedBook(book)
-      ? !book.downloadedAt || hasUpdate
-      : (!book.uploadedAt && isReadestCloudStorageActive(settings)) ||
-        (!!book.uploadedAt && !book.downloadedAt));
-  const cloudAction = hasUpdate
-    ? { label: _('Update Book'), state: _('Update Available'), Icon: LiaSyncAltSolid }
-    : isCloudOnly
-      ? { label: _('Download Book'), state: _('Only in the cloud'), Icon: LiaCloudDownloadAltSolid }
-      : { label: _('Upload Book'), state: _('Only on this device'), Icon: LiaCloudUploadAltSolid };
-
-  const handleCloudAction = () => {
-    // Neither comes from Readest Cloud, which takes an account.
-    if (isBookOrbitSyncedBook(book) || isShelfEntryHash(book.hash)) {
-      handleBookDownload(book, { queued: false });
-      return;
-    }
-    if (!user) {
-      navigateToLogin(router);
-      return;
-    }
-    if (!book.uploadedAt) {
-      handleBookUpload(book);
-    } else if (!book.downloadedAt) {
-      handleBookDownload(book, { queued: true });
-    }
-  };
-
   // ABS books track progress in seconds, not pages, so the row shows a
   // duration/remaining-time label instead of ReadingProgress's page percent:
   // total length when unplayed, remaining time once started (mirrors the
@@ -248,30 +192,6 @@ const BookItem: React.FC<BookItemProps> = ({
               </span>
             </div>
           )}
-          {mode === 'grid' &&
-            !coverOnly &&
-            !isSelectMode &&
-            !opening &&
-            hasCloudAction &&
-            !isAbsEbook(book) && (
-              // On a phone the grid shows the cloud state as a badge on the cover
-              // instead of a button under the title. The button around it is the
-              // 44px target: it sits inside the cover, whose clip would cut a
-              // touch-target grown from the badge, and leaves half of a narrow
-              // cover to open the book. An Audiobookshelf ebook streams from its
-              // server, so it is never only on this device.
-              <button
-                aria-label={cloudAction.label}
-                title={cloudAction.state}
-                className='absolute bottom-0 end-0 flex size-11 max-w-1/2 items-end justify-end p-1 sm:hidden'
-                onPointerDown={(e) => e.stopPropagation()}
-                onClick={handleCloudAction}
-              >
-                <span className='book-cloud-badge eink-bordered bg-base-100/90 text-base-content flex size-5 shrink-0 items-center justify-center rounded-full shadow-sm'>
-                  <cloudAction.Icon className='size-3.5' />
-                </span>
-              </button>
-            )}
           {seriesIndex !== undefined && (
             <span className='eink-bordered bg-base-100/90 text-base-content absolute end-1 top-1 max-w-[90%] truncate rounded-sm px-1 text-[10px] font-semibold leading-4 shadow-sm'>
               #{seriesIndex}
@@ -457,21 +377,7 @@ const BookItem: React.FC<BookItemProps> = ({
                   <MdOutlineOfflinePin size={iconSize15} />
                 </div>
               )}
-              {hasCloudAction && (
-                <button
-                  aria-label={cloudAction.label}
-                  title={hasUpdate ? cloudAction.state : undefined}
-                  className={clsx(
-                    'show-cloud-button touch-target [.show-detail-button+&]:ms-(--action-gap)',
-                    mode === 'grid' && 'max-sm:hidden',
-                    'pointer-fine:[.show-detail-button+&]:ms-0 pointer-fine:[.show-detail-button+&]:before:w-[32px]! pointer-fine:[.show-detail-button+&]:before:translate-x-(--action-shift) pointer-fine:[.show-detail-button+&]:rtl:before:-translate-x-(--action-shift)',
-                  )}
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onClick={handleCloudAction}
-                >
-                  <cloudAction.Icon size={iconSize15} />
-                </button>
-              )}
+
             </div>
           </div>
         </div>
