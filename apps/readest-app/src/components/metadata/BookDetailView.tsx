@@ -5,7 +5,6 @@ import {
   MdOutlineCloudUpload,
   MdOutlineDelete,
   MdOutlineDownloadForOffline,
-  MdOutlineSync,
   MdOutlineEdit,
   MdMenu,
   MdExpandMore,
