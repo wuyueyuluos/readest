@@ -70,7 +70,6 @@ import { POST as sessionsPOST } from '@/app/api/crosspoint/sessions/route';
 import { GET as authGET } from '@/app/api/crosspoint/users/auth/route';
 import { GET as progressGET } from '@/app/api/crosspoint/syncs/progress/[document]/route';
 import { PUT as progressPUT } from '@/app/api/crosspoint/syncs/progress/route';
-import { DELETE as keyDELETE } from '@/app/api/crosspoint/keys/[id]/route';
 import { POST as vocabularyPOST } from '@/app/api/crosspoint/vocabulary/route';
 import { getPrimaryLanguage } from '@/utils/book';
 import { vocabularyLang } from '@/services/vocabulary/entry';
