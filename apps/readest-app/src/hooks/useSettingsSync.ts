@@ -41,19 +41,13 @@ export const useSettingsSync = () => {
       const turn = ++received;
       adopting = adopting
         .then(async () => {
-          // A later broadcast re-reads the file this save is already in.
-          const routine = !payload.cloudSyncProviders && !payload.forgottenConnection;
-          if (routine && turn !== received) return;
+          if (turn !== received) return;
           // Settings may not be loaded yet on this window; skip until they are.
           if (!useSettingsStore.getState().settings.globalViewSettings) return;
           const appService = await envConfig.getAppService();
           const fromDisk = await appService.loadSettings();
           const { settings, setSettings } = useSettingsStore.getState();
           const merged = mergeSyncedGlobalSettings(settings, fromDisk, payload);
-          // Connect and Disconnect clear the cached providers only in their own
-          // window. A provider built here before still holds the old account's
-          // tokens, so build them again from the keychain.
-          if (payload.cloudSyncProviders) resetFileSyncProviderCache();
           setSettings(merged);
           // The language and E-Ink Mode show only once they are applied (#8546).
           const { uiLanguage, isEink } = merged.globalViewSettings;
