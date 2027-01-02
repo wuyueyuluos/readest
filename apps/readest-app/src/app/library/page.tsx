@@ -384,11 +384,6 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
     columnName?: string;
     books?: Book[];
   } | null>(null);
-  // Direct (non-queued) download progress, keyed by book hash. Entries are
-  // added and removed by useBookTransferActions, its only writer.
-  const [booksTransferProgress, setBooksTransferProgress] = useState<{
-    [key: string]: number;
-  }>({});
   const [pendingNavigationBookIds, setPendingNavigationBookIds] = useState<string[] | null>(null);
   const isInitiating = useRef(false);
 
@@ -1295,13 +1290,8 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
     scanAndImport: autoImportFromWatchedFolders,
   });
 
-  // Queue downloads (the TransferQueuePanel path) report progress into the
-  // transfer store instead of through this hook. Bookshelf reads them straight
-  // from the store via `selectActiveBookDownloadProgress` and merges them with
-  // this state, so `booksTransferProgress` keeps a single writer.
-
   const [preview, setPreview] = useState<Book>();
-  const { openBook } = useOpenBook({ setLoading, handleBookDownload });
+  const { openBook } = useOpenBook({ setLoading });
 
   const handleBookDelete = (deleteAction: 'both' | 'local' | 'purge') => {
     return async (book: Book) => {
@@ -2288,7 +2278,6 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
                   handleSetSelectMode={handleSetSelectMode}
                   handleShowDetailsBook={handleShowDetailsBook}
                   handleLibraryNavigation={handleLibraryNavigation}
-                  booksTransferProgress={booksTransferProgress}
                   onSearchContents={() => handleSearchTargetChange('text')}
                   onSearchProgress={setLibrarySearchProgress}
                   contentSearch={
