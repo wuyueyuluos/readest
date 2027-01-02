@@ -10,7 +10,7 @@ interface ABSServerStoreState {
   loading: boolean;
   getAvailableServers(): ABSServer[];
   getServer(id: string): ABSServer | undefined;
-  addServer(server: Omit<ABSServer, 'id'> & { id?: string }): ABSServer;
+  addServer(server: Omit<ABSServer, 'id' | 'contentId'> & { id?: string; contentId?: string }): ABSServer;
   updateServer(id: string, patch: Partial<ABSServer>): ABSServer | undefined;
   removeServer(id: string): boolean;
   loadABSServers(envConfig: EnvConfigType): Promise<void>;
@@ -20,7 +20,7 @@ interface ABSServerStoreState {
 export const useABSServerStore = create<ABSServerStoreState>((set, get) => ({
   servers: [],
   loading: false,
-  getAvailableServers: () => get().servers.filter((s) => !s.disabled),
+  getAvailableServers: () => get().servers.filter((s) => !s.deletedAt),
   getServer: (id) => get().servers.find((s) => s.id === id),
   addServer: (input) => {
     const server: ABSServer = {
@@ -71,7 +71,7 @@ export const findABSServerById = (id: string): ABSServer | undefined => {
   if (!id) return undefined;
   return (
     useABSServerStore.getState().getServer(id) ??
-    useSettingsStore.getState().settings?.absServers?.find((s) => s.id === id && !s.disabled)
+    useSettingsStore.getState().settings?.absServers?.find((s) => s.id === id && !s.deletedAt)
   );
 };
 
