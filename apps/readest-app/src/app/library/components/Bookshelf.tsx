@@ -121,10 +121,6 @@ interface BookshelfProps {
   onScrollerRef: (el: HTMLDivElement | null) => void;
   handleImportBooks: (anchor: HTMLElement) => void;
   onMergeBooks?: (books: Book[]) => void;
-  handleBookDownload: (
-    book: Book,
-    options?: { redownload?: boolean; queued?: boolean; silent?: boolean },
-  ) => Promise<boolean>;
   handleBookDelete: (book: Book, syncBooks?: boolean) => Promise<boolean>;
   handleBookPurge: (book: Book, syncBooks?: boolean) => Promise<boolean>;
   handleBookDeleteLocalCopy: (book: Book, syncBooks?: boolean) => Promise<boolean>;
@@ -150,7 +146,6 @@ const Bookshelf: React.FC<BookshelfProps> = ({
   onScrollerRef,
   handleImportBooks,
   onMergeBooks,
-  handleBookDownload,
   handleBookDelete,
   handleBookPurge,
   handleBookDeleteLocalCopy,
@@ -1070,7 +1065,7 @@ const Bookshelf: React.FC<BookshelfProps> = ({
     eventDispatcher.dispatch('abs-offline-download', { books: absOfflineBooks });
   };
 
-  const { openBook } = useOpenBook({ setLoading, handleBookDownload });
+  const { openBook } = useOpenBook({ setLoading });
   const openSearchResult = useCallback(
     (book: Book, cfi: string) => openBook(book, cfi, { highlightSearchResult: true }),
     [openBook],
@@ -1324,7 +1319,6 @@ const Bookshelf: React.FC<BookshelfProps> = ({
       selectedBookSet,
       toggleSelection,
       groupSelectedBooks,
-      handleBookDownload,
       handleBookDelete,
       handleSetSelectMode,
       handleShowDetailsBook,
