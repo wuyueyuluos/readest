@@ -517,11 +517,20 @@ class TransferManager {
 
       const data: PersistedQueueData = JSON.parse(stored);
       const store = useTransferStore.getState();
+      // Drop legacy cloud uploads/downloads, deletes, replica jobs and provider
+      // file transfers. Only OPDS downloads and Audiobookshelf offline media
+      // downloads are still executable by the Android app.
+      const validTransfers = Object.fromEntries(
+        Object.entries(data.transfers).filter(([, transfer]) => {
+          if (transfer.kind !== 'book' || transfer.type !== 'download') return false;
+          if (isShelfEntryHash(transfer.bookHash)) return true;
+          const book = this.getLibrary?.().find((entry) => entry.hash === transfer.bookHash);
+          return !!book && isAbsOfflineCapable(book);
+        }),
+      );
 
-      // Restore all transfers using the store's restore method
-      // This preserves the original IDs and handles in_progress -> pending conversion
       const current = store.transfers;
-      store.restoreTransfers(data.transfers, data.isQueuePaused);
+      store.restoreTransfers(validTransfers, data.isQueuePaused);
       useTransferStore.setState((state) => ({ transfers: { ...state.transfers, ...current } }));
     } catch (error) {
       console.error('Failed to load transfer queue:', error);
