@@ -1,10 +1,9 @@
 import clsx from 'clsx';
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import React, { useEffect, useState } from 'react';
 import { BiMoon, BiSun } from 'react-icons/bi';
 import { PiGear, PiChartBar, PiCardsThree } from 'react-icons/pi';
 import { TbSunMoon } from 'react-icons/tb';
-import { MdZoomOut, MdZoomIn, MdCheck, MdInfoOutline, MdOutlineSensors } from 'react-icons/md';
+import { MdZoomOut, MdZoomIn, MdCheck, MdOutlineSensors } from 'react-icons/md';
 import { MdRemove, MdAdd, MdContrast } from 'react-icons/md';
 import { MdCrop } from 'react-icons/md';
 import { IoMdExpand } from 'react-icons/io';
@@ -43,16 +42,13 @@ import Menu from '@/components/Menu';
 interface ViewMenuProps {
   bookKey: string;
   setIsDropdownOpen?: (open: boolean) => void;
-  onShowMetaHashDialog?: () => void;
 }
 
 const ViewMenu: React.FC<ViewMenuProps> = ({
   bookKey,
   setIsDropdownOpen,
-  onShowMetaHashDialog,
 }) => {
   const _ = useTranslation();
-  const router = useRouter();
   const { envConfig, appService } = useEnv();
   const { setSettingsDialogOpen, setSettingsDialogBookKey } = useSettingsStore();
   const { getView, getViewSettings, getViewState, getProgress, setViewSettings, recreateViewer } =
