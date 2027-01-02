@@ -488,54 +488,6 @@ export async function uncoverWebviewRegion(request: { token: number }): Promise<
   await invoke('plugin:native-bridge|uncover_webview_region', { payload: request });
 }
 
-// ── Keyed secure key-value store ─────────────────────────────────────────
-// Tauri-only. A generic, keyed secret store over the same OS keychain backends
-// as the sync passphrase above, so secrets that aren't the single sync
-// passphrase (the Google Drive OAuth token set, and any future cloud
-// provider's refresh token) get the same XSS-free cross-launch persistence
-// without each needing its own native command. Availability is the same probe
-// as `is_sync_keychain_available`.
-
-export interface SetSecureItemRequest {
-  key: string;
-  value: string;
-  /**
-   * iOS-only: store with ThisDeviceOnly accessibility so the item does not
-   * migrate with the app container to another device (#7558). Ignored on
-   * other platforms; existing callers omit it and keep the default
-   * migratable storage.
-   */
-  deviceBound?: boolean;
-}
-
-export interface GetSecureItemRequest {
-  key: string;
-}
-
-export interface SecureItemResponse {
-  success: boolean;
-  error?: string;
-}
-
-export interface GetSecureItemResponse {
-  value?: string;
-  error?: string;
-}
-
-export async function setSecureItem(request: SetSecureItemRequest): Promise<SecureItemResponse> {
-  return invoke<SecureItemResponse>('plugin:native-bridge|set_secure_item', { payload: request });
-}
-
-export async function getSecureItem(request: GetSecureItemRequest): Promise<GetSecureItemResponse> {
-  return invoke<GetSecureItemResponse>('plugin:native-bridge|get_secure_item', {
-    payload: request,
-  });
-}
-
-export async function clearSecureItem(request: GetSecureItemRequest): Promise<SecureItemResponse> {
-  return invoke<SecureItemResponse>('plugin:native-bridge|clear_secure_item', { payload: request });
-}
-
 // ── Bookshelf widget ────────────────────────────────────────────────────────
 
 export interface BookshelfWidgetBookPayload {
