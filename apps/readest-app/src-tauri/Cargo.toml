@@ -102,15 +102,6 @@ tauri-plugin-device-info = "1.0.1"
 tauri-plugin-turso = { path = "./plugins/tauri-plugin-turso" }
 tauri-plugin-webdriver = { version = "0.2", optional = true }
 
-# LocalSend protocol v2.2 (discovery + HTTPS transfer). Upstream's own
-# protocol core, pinned by rev (v1.19.0 plus localsend/localsend#3784, which
-# makes SO_REUSEPORT best-effort for old e-reader kernels); `discovery` pulls
-# `http`+`crypto`+`multicast`, WebRTC/v3 stays off.
-#
-# Cargo also checks out upstream's only submodule, the Flutter SDK (~600 MB),
-# whose paths pass 260 characters: Windows needs
-# `git config --global core.longpaths true`, as nightly and release CI set.
-localsend = { git = "https://github.com/localsend/localsend", rev = "7360699ae3799bd3d0cbb623bca1030b6a5de9e5", default-features = false, features = ["discovery"] }
 uuid = { version = "1", features = ["v4"] }
 pem = "4"
 anyhow = "1"
