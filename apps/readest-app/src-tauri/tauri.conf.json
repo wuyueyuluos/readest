@@ -14,8 +14,7 @@
     "windows": [],
     "security": {
       "capabilities": [
-        "default",
-        "desktop-capability"
+        "default"
       ],
       "csp": {
         "default-src": "'self' 'unsafe-inline' blob: data: customprotocol: asset: http://asset.localhost http://rangefile.localhost ipc: http://ipc.localhost",
@@ -197,35 +196,6 @@
   "plugins": {
     "fs": {
       "requireLiteralLeadingDot": false
-    },
-    "cli": {
-      "description": "Readest CLI",
-      "args": [
-        {
-          "name": "file1",
-          "index": 1,
-          "takesValue": true
-        },
-        {
-          "name": "file2",
-          "index": 2,
-          "takesValue": true
-        },
-        {
-          "name": "file3",
-          "index": 3,
-          "takesValue": true
-        },
-        {
-          "name": "file4",
-          "index": 4,
-          "takesValue": true
-        },
-        {
-          "name": "autostart",
-          "description": "Launched at Windows sign-in"
-        }
-      ]
     },
     "deep-link": {
       "mobile": [
