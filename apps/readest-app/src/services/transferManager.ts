@@ -5,8 +5,6 @@ import {
   TransferItem,
   TransferType,
 } from '@/store/transferStore';
-import { useSettingsStore } from '@/store/settingsStore';
-import { isReadestCloudStorageActive } from '@/services/sync/cloudSyncProvider';
 import { recordFlow } from '@/services/sync/dataFlow/log';
 import { TranslationFunc } from '@/hooks/useTranslation';
 import { createProgressThrottle, ProgressHandler, ProgressPayload } from '@/utils/transfer';
@@ -28,7 +26,6 @@ const RETRY_DELAY_BASE_MS = 2000;
 const PROGRESS_THROTTLE_MS = 100;
 // Quota failures in a batch import arrive one per book as transfers drain;
 // collapse them into one summary toast per burst instead of N identical toasts.
-const QUOTA_TOAST_FLUSH_MS = 1500;
 
 interface PersistedQueueData {
   schemaVersion?: number;
@@ -49,77 +46,13 @@ class TransferManager {
   private getLibrary: (() => Book[]) | null = null;
   private updateBook: ((book: Book) => Promise<void>) | null = null;
   private _: TranslationFunc | null = null;
-  private settingsUnsub: (() => void) | null = null;
   private transfersUnsub: (() => void) | null = null;
-  private quotaFailureCount = 0;
-  private quotaToastTimer: ReturnType<typeof setTimeout> | null = null;
   private readyResolve: () => void = () => {};
   private readyPromise: Promise<void> = new Promise<void>((resolve) => {
     this.readyResolve = resolve;
   });
 
   private constructor() {}
-
-  /**
-   * Settings hydrate asynchronously at app start (`settings` begins as
-   * `{}`); `settings.version` truthiness is the loaded signal (same
-   * convention as useSync). Before hydration the provider is unknown, so
-   * book uploads are deferred rather than judged — acting on unknown
-   * settings could both mis-cancel and mis-allow. Replica transfers and
-   * downloads are never deferred: they are not provider-gated and the
-   * boot-time replica pull relies on waitUntilReady().
-   */
-  private isSettingsLoaded(): boolean {
-    return !!useSettingsStore.getState().settings?.version;
-  }
-
-  /**
-   * A Readest Cloud file is only reachable through its `books` row, and that
-   * row is pushed only while Books sync is on. Uploading with it off stores
-   * files no other device can ever list, while still spending quota.
-   */
-  isBookUploadAllowed(): boolean {
-    return (
-      isReadestCloudStorageActive(useSettingsStore.getState().settings)
-    );
-  }
-
-  private isDeferredBookUpload(t: TransferItem): boolean {
-    return t.kind === 'book' && t.type === 'upload' && !this.isSettingsLoaded();
-  }
-
-  private isDeferred(t: TransferItem): boolean {
-    return (
-      this.isDeferredBookUpload(t) ||
-      (!!t.isAutomatic && isMetered()) ||
-      this.waitingRetries.has(t.id)
-    );
-  }
-
-  /**
-   * Cancel pending book uploads when Readest Cloud is not the selected
-   * provider or Books sync is off. Idempotent (acts on pending rows only) — safe to run on
-   * every processQueue pass, which also re-settles rows another window
-   * or a rogue retry re-pended. Cancellation is visible ('cancelled'
-   * with cancelReason 'policy'), never a silent drop.
-   */
-  private reconcileUploadsWithProvider(): void {
-    if (!this.isSettingsLoaded() || this.isBookUploadAllowed()) return;
-
-    const store = useTransferStore.getState();
-    const gated = store
-      .getPendingTransfers()
-      .filter((t) => t.kind === 'book' && t.type === 'upload');
-    if (gated.length === 0) return;
-
-    gated.forEach((t) => {
-      store.setTransferStatus(t.id, 'cancelled', undefined, 'policy');
-    });
-    console.info(
-      `[cloudSync] cancelled ${gated.length} pending Readest Cloud upload(s): Readest Cloud or Books sync is off`,
-    );
-    this.persistQueue();
-  }
 
   static getInstance(): TransferManager {
     if (!TransferManager.instance) {
@@ -143,35 +76,10 @@ class TransferManager {
     this.updateBook = updateBook;
     this._ = translationFn;
     await this.loadPersistedQueue();
-    this.reconcileUploadsWithProvider();
     this.isInitialized = true;
     this.isInitializing = false;
     this.persistQueue();
     this.readyResolve();
-    // Provider-owned file operations bypass this queue, but share its history.
-    this.transfersUnsub?.();
-    this.transfersUnsub = useTransferStore.subscribe((state, previous) => {
-      // Queue jobs already persist at lifecycle boundaries. Observe only file
-      // starts/settles/removals here, not every streaming progress emission.
-      const changedFile =
-        Object.values(state.transfers).some(
-          (transfer) =>
-            transfer.kind === 'file' && transfer.status !== previous.transfers[transfer.id]?.status,
-        ) ||
-        Object.values(previous.transfers).some(
-          (transfer) => transfer.kind === 'file' && !state.transfers[transfer.id],
-        );
-      if (changedFile) this.persistQueue();
-    });
-
-    // Re-gate when settings hydrate or the selected provider changes.
-    this.settingsUnsub?.();
-    this.settingsUnsub = useSettingsStore.subscribe((state, prev) => {
-      if (state.settings === prev.settings) return;
-      this.reconcileUploadsWithProvider();
-      this.processQueue();
-    });
-
     // Start processing queue
     this.processQueue();
   }
@@ -190,49 +98,6 @@ class TransferManager {
     return this.readyPromise;
   }
 
-  /** For an upload or a share: retried later, a failed delete would remove the files. */
-  dropBookDelete(bookHash: string): void {
-    const { transfers, removeTransfer } = useTransferStore.getState();
-    for (const t of Object.values(transfers)) {
-      if (t.kind !== 'book' || t.bookHash !== bookHash || t.type !== 'delete') continue;
-      if (t.status !== 'completed') removeTransfer(t.id);
-    }
-    this.persistQueue();
-  }
-
-  queueUpload(book: Book, priority: number = 10): string | null {
-    if (!this.isReady()) {
-      console.warn('TransferManager not initialized');
-      return null;
-    }
-
-    // ABS books stream from the server; there is no local file to upload.
-    // Audiobookshelf books stay on their configured server.
-    if (isAudiobook(book)) return null;
-
-    // Readest Cloud storage is not written to while a third-party
-    // provider is selected. Before settings hydrate the entry is queued
-    // and deferred; the reconcile on hydration decides its fate.
-    if (this.isSettingsLoaded() && !this.isBookUploadAllowed()) {
-      return null;
-    }
-
-    const store = useTransferStore.getState();
-
-    // Check if already queued or in progress
-    const existing = store.getTransferByBookHash(book.hash, 'upload');
-    if (existing) {
-      return existing.id;
-    }
-
-    this.dropBookDelete(book.hash);
-
-    const transferId = store.addTransfer(book.hash, book.title, 'upload', priority);
-    this.persistQueue();
-    this.processQueue();
-    return transferId;
-  }
-
   queueDownload(
     book: Book,
     priority: number = 10,
@@ -244,8 +109,9 @@ class TransferManager {
       return null;
     }
 
-    // ABS books stream from the server; there is no cloud file to download.
-    if (isAudiobook(book)) return null;
+    // Only OPDS entries can be fetched by this queue; ordinary books must
+    // already have a local file. Audiobooks use queueAbsOfflineDownload().
+    if (!isShelfEntryHash(book.hash) || isAudiobook(book)) return null;
 
     const store = useTransferStore.getState();
 
@@ -309,37 +175,7 @@ class TransferManager {
     return transferId;
   }
 
-  queueDelete(book: Book, priority: number = 10, isBackground: boolean = false): string | null {
-    if (!this.isReady()) {
-      console.warn('TransferManager not initialized');
-      return null;
-    }
-
-    const store = useTransferStore.getState();
-
-    // A deleted book's upload would only fail or report a book that's gone (#9229).
-    const upload = store.getTransferByBookHash(book.hash, 'upload');
-    if (upload) this.cancelTransfer(upload.id);
-
-    const existing = store.getTransferByBookHash(book.hash, 'delete');
-    if (existing) {
-      return existing.id;
-    }
-
-    const transferId = store.addTransfer(book.hash, book.title, 'delete', priority, isBackground);
-    this.persistQueue();
-    this.processQueue();
-    return transferId;
-  }
-
-  queueBatchUploads(books: Book[], priority: number = 10): string[] {
-    return books
-      .map((book) => this.queueUpload(book, priority))
-      .filter((id): id is string => id !== null);
-  }
-
   cancelTransfer(transferId: string): void {
-    if (useTransferStore.getState().transfers[transferId]?.kind === 'file') return;
     const controller = this.abortControllers.get(transferId);
     if (controller) {
       controller.abort();
@@ -413,8 +249,6 @@ class TransferManager {
   }
 
   private async _processQueueInternal(): Promise<void> {
-    this.reconcileUploadsWithProvider();
-
     const store = useTransferStore.getState();
 
     if (store.isQueuePaused) return;
@@ -577,28 +411,6 @@ class TransferManager {
     }
   }
 
-  private recordQuotaFailure(): void {
-    this.quotaFailureCount += 1;
-    if (this.quotaToastTimer) clearTimeout(this.quotaToastTimer);
-    this.quotaToastTimer = setTimeout(() => this.flushQuotaToast(), QUOTA_TOAST_FLUSH_MS);
-  }
-
-  private flushQuotaToast(): void {
-    const _ = this._;
-    const count = this.quotaFailureCount;
-    this.quotaFailureCount = 0;
-    this.quotaToastTimer = null;
-    if (!count || !_) return;
-
-    eventDispatcher.dispatch('toast', {
-      type: 'error',
-      message:
-        count === 1
-          ? _('Insufficient storage quota')
-          : _('{{count}} uploads failed: insufficient storage quota', { count }),
-    });
-  }
-
   /** A book entry in the data flow log is a file that moved, never its metadata. */
   private recordBookFile(transfer: TransferItem, error?: string): void {
     if (transfer.kind !== 'book' || transfer.type === 'delete') return;
@@ -608,16 +420,9 @@ class TransferManager {
       return;
     }
     const book = this.getLibrary!().find((b) => b.hash === transfer.bookHash);
-    const provider = useTransferStore.getState().transfers[transfer.id]?.provider;
-    const isAudiobook = book?.format === 'ABS';
-    if (provider && provider !== 'readest') return;
-    recordFlow({
-      connector: isAudiobook ? 'audiobookshelf' : 'readest-cloud',
-      direction: transfer.type === 'upload' ? 'push' : 'pull',
-      kind: 'books',
-      bookTitle: transfer.bookTitle,
-      error,
-    });
+    if (book?.format === 'ABS') {
+      recordFlow({ connector: 'audiobookshelf', direction: 'pull', kind: 'books', bookTitle, error });
+    }
   }
 
   private async executeBookTransfer(
@@ -672,23 +477,7 @@ class TransferManager {
       return;
     }
 
-    if (transfer.type === 'upload') {
-      // uploadBook clears the tombstone on the book it is given: a copy keeps it
-      // from undoing a delete made on the library entry meanwhile.
-      const uploaded = { ...book };
-      await this.appService!.uploadBook(uploaded, progressHandler);
-      uploaded.uploadedAt = Date.now();
-      await this.saveTransferFields(before, uploaded, [
-        'deletedAt',
-        'fileSyncDeletionRequestedAt',
-        'uploadedAt',
-        'downloadedAt',
-        'coverDownloadedAt',
-      ]);
-    } else if (transfer.type === 'delete') {
-      await this.appService!.deleteBook(book, 'cloud');
-      await this.saveTransferFields(before, book, ['uploadedAt']);
-    }
+    throw new Error(_('Unsupported transfer type'));
   }
 
   private async downloadBookFile(
@@ -705,13 +494,7 @@ class TransferManager {
       return;
     }
 
-    const settings = useSettingsStore.getState().settings;
-    if (!isReadestCloudStorageActive(settings)) {
-      throw new Error(this._!('Failed to download book: {{title}}', { title: book.title }));
-    }
-    useTransferStore.getState().setTransferProvider(transfer.id, 'readest');
-    await this.appService!.downloadBook(book, false, false, progressHandler);
-    book.downloadedAt = Date.now();
+    throw new Error(this._!('This book is not available for remote download'));
   }
 
   // The library entry may have changed while the transfer ran, e.g. by a page
