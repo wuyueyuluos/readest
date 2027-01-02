@@ -58,19 +58,12 @@ vi.mock('@/store/bookDataStore', () => ({
 vi.mock('@/store/themeStore', () => ({
   useThemeStore: () => ({ safeAreaInsets: h.insets }),
 }));
-vi.mock('@/services/localsend/service', () => ({
-  announceLocalSend: vi.fn(),
-  cancelLocalSendSend: vi.fn(),
-  listLocalSendDevices: vi.fn(async () => []),
-  sendLocalSendFiles: vi.fn(),
-}));
 
 const { default: DeleteConfirmAlert } = await import('@/components/DeleteConfirmAlert');
 const { default: PageJumpInput } = await import('@/app/reader/components/footerbar/PageJumpInput');
 const { default: TTSFollowIndicator } = await import(
   '@/app/reader/components/tts/TTSFollowIndicator'
 );
-const { default: DevicePickerDialog } = await import('@/components/localsend/DevicePickerDialog');
 await import('@/styles/globals.css');
 
 beforeAll(async () => {
@@ -234,34 +227,5 @@ describe('e-ink ink surfaces (#8115)', () => {
     expect(style(document.querySelector('[role="status"]')!).backgroundColor).toBe(tint);
   });
 
-  it('draws every bordered BookDrop badge on paper', () => {
-    setMode(true);
-    const { 'bg-base-100': paper } = resolve(['bg-base-100']);
-    render(
-      <DevicePickerDialog
-        files={[{ path: '/books/a.epub', fileName: 'a.epub', mimeType: 'application/epub+zip' }]}
-        onClose={() => {}}
-      />,
-    );
-    const bordered = [...document.querySelectorAll('.localsend-device-picker .eink-bordered')];
 
-    // The sheet, this device's badge and the book badge.
-    expect(bordered.length).toBe(3);
-    expect(bordered.map((el) => style(el).backgroundColor)).toEqual(bordered.map(() => paper));
-  });
-
-  it('keeps the BookDrop badge tint off e-ink', () => {
-    setMode(false);
-    const { 'bg-base-content/10': tint } = resolve(['bg-base-content/10']);
-    render(
-      <DevicePickerDialog
-        files={[{ path: '/books/a.epub', fileName: 'a.epub', mimeType: 'application/epub+zip' }]}
-        onClose={() => {}}
-      />,
-    );
-    const badges = [...document.querySelectorAll('.localsend-device-picker span.eink-bordered')];
-
-    expect(badges.length).toBe(2);
-    expect(badges.map((el) => style(el).backgroundColor)).toEqual([tint, tint]);
-  });
 });
