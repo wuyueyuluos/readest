@@ -56,10 +56,6 @@ import SideBar from './sidebar/SideBar';
 import Notebook from './notebook/Notebook';
 import BooksGrid from './BooksGrid';
 import AudiobookPairingDialog from './audiobook/AudiobookPairingDialog';
-import HardcoverLinkDialog from './hardcover/HardcoverLinkDialog';
-import PageboundLinkDialog from './pagebound/PageboundLinkDialog';
-import NeoDBLinkDialog from './neodb/NeoDBLinkDialog';
-import AniListLinkDialog from './anilist/AniListLinkDialog';
 import ModalPortal from '@/components/ModalPortal';
 import NotebookTransitionAlert from './notebook/NotebookTransitionAlert';
 import OpeningCover from './OpeningCover';
@@ -74,7 +70,6 @@ const SettingsDialog = dynamic(() => import('@/components/settings/SettingsDialo
  * `tauriHandleOnCloseWindow` preventDefaults the close and awaits our callback,
  * so an unbounded flush would leave the window unclosable on a dead network.
  */
-const NOTION_FLUSH_TIMEOUT_MS = 3000;
 
 // The library has mounted. Its shelf rows can't be awaited: the virtual list
 // measures before placing rows, and nothing is measured while the transition
@@ -106,10 +101,6 @@ const ReaderContent: React.FC<{ ids?: string; settings: SystemSettings }> = ({ i
   const settingsDialogBookKey = useSettingsStore((s) => s.settingsDialogBookKey);
   const [showDetailsBook, setShowDetailsBook] = useState<Book | null>(null);
   const [audiobookBookKey, setAudiobookBookKey] = useState<string | null>(null);
-  const [hardcoverLinkBookKey, setHardcoverLinkBookKey] = useState<string | null>(null);
-  const [pageboundLinkBookKey, setPageboundLinkBookKey] = useState<string | null>(null);
-  const [neodbLinkBookKey, setNeoDBLinkBookKey] = useState<string | null>(null);
-  const [anilistLinkBookKey, setAniListLinkBookKey] = useState<string | null>(null);
   // What the render reads from the book data: which books are loaded, not their configs, which
   // change on every page turn.
   useBookDataStore((s) => s.getBookData(bookKeys?.[0] ?? '')?.book);
@@ -210,33 +201,9 @@ const ReaderContent: React.FC<{ ids?: string; settings: SystemSettings }> = ({ i
       const detail = event.detail as { bookKey?: string } | undefined;
       if (detail?.bookKey) setAudiobookBookKey(detail.bookKey);
     };
-    const handleLinkHardcoverBook = (event: CustomEvent) => {
-      const detail = event.detail as { bookKey?: string } | undefined;
-      if (detail?.bookKey) setHardcoverLinkBookKey(detail.bookKey);
-    };
-    const handleLinkPageboundBook = (event: CustomEvent) => {
-      const detail = event.detail as { bookKey?: string } | undefined;
-      if (detail?.bookKey) setPageboundLinkBookKey(detail.bookKey);
-    };
-    const handleLinkNeoDBBook = (event: CustomEvent) => {
-      const detail = event.detail as { bookKey?: string } | undefined;
-      if (detail?.bookKey) setNeoDBLinkBookKey(detail.bookKey);
-    };
-    const handleLinkAniListSeries = (event: CustomEvent) => {
-      const detail = event.detail as { bookKey?: string } | undefined;
-      if (detail?.bookKey) setAniListLinkBookKey(detail.bookKey);
-    };
     eventDispatcher.on('manage-audiobook', handleManageAudiobook);
-    eventDispatcher.on('hardcover-link-book', handleLinkHardcoverBook);
-    eventDispatcher.on('pagebound-link-book', handleLinkPageboundBook);
-    eventDispatcher.on('neodb-link-book', handleLinkNeoDBBook);
-    eventDispatcher.on('anilist-link-series', handleLinkAniListSeries);
     return () => {
       eventDispatcher.off('manage-audiobook', handleManageAudiobook);
-      eventDispatcher.off('hardcover-link-book', handleLinkHardcoverBook);
-      eventDispatcher.off('pagebound-link-book', handleLinkPageboundBook);
-      eventDispatcher.off('neodb-link-book', handleLinkNeoDBBook);
-      eventDispatcher.off('anilist-link-series', handleLinkAniListSeries);
     };
   }, []);
 
@@ -314,8 +281,6 @@ const ReaderContent: React.FC<{ ids?: string; settings: SystemSettings }> = ({ i
     const { book } = getBookData(bookKey) || {};
     if (isPrimary && book && config) {
       eventDispatcher.dispatch('sync-book-progress', { bookKey });
-      eventDispatcher.dispatch('flush-kosync', { bookKey });
-      eventDispatcher.dispatch('flush-hardcover-sync', { bookKey });
       // Persist locally before any remote flush. `beforeunload` and `quit-app`
       // can unload the document while a flush is still in flight, and losing
       // the reading position costs the user more than deferring a Notion push
@@ -328,13 +293,7 @@ const ReaderContent: React.FC<{ ids?: string; settings: SystemSettings }> = ({ i
         // then shows the old progress on the next launch (#6623).
         await flushPendingLibrarySave();
       });
-      await Promise.race([
-        Promise.all([
-          eventDispatcher.dispatch('flush-notion-sync', { bookKey }),
-          eventDispatcher.dispatch('flush-obsidian-sync', { bookKey }),
-        ]),
-        new Promise<void>((resolve) => setTimeout(resolve, NOTION_FLUSH_TIMEOUT_MS)),
-      ]);
+
     }
   };
 
@@ -623,27 +582,6 @@ const ReaderContent: React.FC<{ ids?: string; settings: SystemSettings }> = ({ i
             bookKey={audiobookBookKey}
             bookDoc={getBookData(audiobookBookKey)!.bookDoc!}
             onClose={() => setAudiobookBookKey(null)}
-          />
-        )}
-        {hardcoverLinkBookKey && (
-          <HardcoverLinkDialog
-            bookKey={hardcoverLinkBookKey}
-            onClose={() => setHardcoverLinkBookKey(null)}
-          />
-        )}
-        {pageboundLinkBookKey && (
-          <PageboundLinkDialog
-            bookKey={pageboundLinkBookKey}
-            onClose={() => setPageboundLinkBookKey(null)}
-          />
-        )}
-        {neodbLinkBookKey && (
-          <NeoDBLinkDialog bookKey={neodbLinkBookKey} onClose={() => setNeoDBLinkBookKey(null)} />
-        )}
-        {anilistLinkBookKey && (
-          <AniListLinkDialog
-            bookKey={anilistLinkBookKey}
-            onClose={() => setAniListLinkBookKey(null)}
           />
         )}
         <Notebook />
