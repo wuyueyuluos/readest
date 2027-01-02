@@ -21,7 +21,7 @@ export interface TransferItem {
   completedAt?: number;
   priority: number; // Lower = higher priority
   isBackground: boolean;
-  /** Nobody asked for it (Keep next unread): it waits while on mobile data. */
+  /** An automatic download waits while on mobile data. */
   isAutomatic?: boolean;
 }
 
@@ -99,8 +99,7 @@ const generateTransferId = (): string => {
  * The single failed-bucket predicate. Every surface that shows, counts,
  * or retries "failed" transfers (store getters, useTransferQueue stats,
  * TransferQueuePanel filter/retry) must use this instead of matching
- * statuses inline, so policy cancellations stay out of the bucket
- * everywhere at once.
+ * statuses inline, so cancelled downloads are treated consistently.
  */
 export const isFailedLikeTransfer = (t: TransferItem): boolean =>
   t.status === 'failed' || t.status === 'cancelled';
@@ -128,7 +127,7 @@ export const selectActiveBookDownloadProgress = (
 ): Record<string, number> => {
   const progress: Record<string, number> = {};
   for (const t of Object.values(transfers)) {
-    if (t.kind !== 'book' || t.type !== 'download') continue;
+    if (t.type !== 'download') continue;
     // in_progress always wins over pending, whichever is visited first.
     if (t.status === 'in_progress') progress[t.bookHash] = t.progress;
     else if (t.status === 'pending' && progress[t.bookHash] === undefined) {
@@ -286,7 +285,6 @@ export const useTransferStore = create<TransferState>((set, get) => ({
             transferredBytes: 0,
             transferSpeed: 0,
             error: undefined,
-            cancelReason: undefined,
             isAutomatic: undefined,
             startedAt: undefined,
             completedAt: undefined,
@@ -373,7 +371,6 @@ export const useTransferStore = create<TransferState>((set, get) => ({
   getTransferByBookHash: (bookHash, type) => {
     return Object.values(get().transfers).find(
       (t) =>
-        t.kind === 'book' &&
         t.bookHash === bookHash &&
         t.type === type &&
         ['pending', 'in_progress'].includes(t.status),
