@@ -5,7 +5,6 @@ import {
   MdRefresh,
   MdPause,
   MdPlayArrow,
-  MdCloudUpload,
   MdCloudDownload,
   MdCheckCircle,
   MdError,
@@ -16,17 +15,6 @@ import { useTransferQueue } from '@/hooks/useTransferQueue';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useResponsiveSize } from '@/hooks/useResponsiveSize';
 import { useKeyDownActions } from '@/hooks/useKeyDownActions';
-import { useLibraryStore } from '@/store/libraryStore';
-import { useSettingsStore } from '@/store/settingsStore';
-import {
-  getActiveFileSyncBackends,
-  isReadestCloudStorageActive,
-  cloudProviderDisplayName,
-} from '@/services/sync/cloudSyncProvider';
-import { isSyncCategoryEnabled } from '@/services/sync/syncCategories';
-import { isFeedBook } from '@/services/rss/feedBookUrl';
-import { isBookOrbitSyncedBook } from '@/services/bookorbit/librarySync';
-import { isAudiobook } from '@/utils/audiobook';
 import {
   TransferItem,
   TransferStatus,
@@ -69,7 +57,7 @@ const formatDateTime = (timestamp: number): string => {
 
 const StatusIcon: React.FC<{
   status: TransferStatus;
-  type: 'upload' | 'download' | 'delete';
+  type: 'download';
   size: number;
 }> = ({ status, type, size }) => {
   switch (status) {
@@ -111,17 +99,29 @@ const TransferItemRow: React.FC<{
       <StatusIcon status={transfer.status} type={transfer.type} size={iconSize} />
 
       <div className='min-w-0 flex-1'>
-        <div className='truncate font-medium' title={transfer.filePath}>
-          {transfer.bookTitle}
-        </div>
+        <div className='truncate font-medium'>{transfer.bookTitle}</div>
         <div className='text-base-content/60 text-xs'>
-          {(transfer.provider || transfer.kind === 'replica' || transfer.type !== 'download') && (
+          {transfer.status === 'in_progress' && (
             <>
-              {cloudProviderDisplayName(transfer.provider ?? 'readest')}
-              {' · '}
+              {transfer.progress >= 0
+                ? `${Math.round(transfer.progress)}% - ${formatSpeed(transfer.transferSpeed)}`
+                : _('Downloading')}
             </>
           )}
-          {transfer.status === 'in_progress' && (
+          {transfer.status === 'pending' && transfer.error && (
+            <span className='text-warning'>{transfer.error}</span>
+          )}
+          {transfer.status === 'pending' && !transfer.error && _('Waiting...')}
+          {transfer.status === 'failed' && (
+            <span className='text-error'>{transfer.error || _('Failed')}</span>
+          )}
+          {transfer.status === 'completed' && _('Downloaded')}
+          {transfer.status === 'cancelled' && _('Cancelled')}
+          {' · '}
+          {formatDateTime(transfer.completedAt || transfer.startedAt || transfer.createdAt)}
+        </div>
+
+        {transfer.status === 'in_progress' && (
             <>
               {transfer.progress >= 0
                 ? `${Math.round(transfer.progress)}% - ${formatSpeed(transfer.transferSpeed)}`
@@ -159,7 +159,7 @@ const TransferItemRow: React.FC<{
       </div>
 
       <div className='flex items-center gap-1'>
-        {transfer.kind !== 'file' && isFailedLikeTransfer(transfer) && (
+        {isFailedLikeTransfer(transfer) && (
           <button
             onClick={() => onRetry(transfer.id)}
             className='btn btn-ghost btn-sm btn-circle'
@@ -168,7 +168,7 @@ const TransferItemRow: React.FC<{
             <MdRefresh size={iconSize} />
           </button>
         )}
-        {transfer.kind !== 'file' && ['pending', 'in_progress'].includes(transfer.status) && (
+        {['pending', 'in_progress'].includes(transfer.status) && (
           <button
             onClick={() => onCancel(transfer.id)}
             className='btn btn-ghost btn-sm btn-circle'
@@ -188,7 +188,6 @@ const TransferQueuePanel: React.FC = () => {
   const _ = useTranslation();
   const iconSize = useResponsiveSize(18);
   const setIsOpen = useTransferStore((state) => state.setIsTransferQueueOpen);
-  const getVisibleLibrary = useLibraryStore((state) => state.getVisibleLibrary);
   const {
     transfers,
     stats,
@@ -201,49 +200,12 @@ const TransferQueuePanel: React.FC = () => {
     clearCompleted,
     clearFailed,
     clearPending,
-    queueUpload,
-    queueDownload,
   } = useTransferQueue();
 
   const [filter, setFilter] = useState<FilterType>('all');
 
   const onClose = () => setIsOpen(false);
   const divRef = useKeyDownActions({ onCancel: onClose, onConfirm: onClose });
-
-  // Queued downloads try every active file provider before Readest Cloud;
-  // queued uploads still target Readest Cloud storage.
-  const settings = useSettingsStore((s) => s.settings);
-  const readestStorageActive = isReadestCloudStorageActive(settings);
-  // Uploads made with Books sync off never get a `books` row, so no other
-  // device could list them; the queue refuses them too.
-  const uploadAllowed = readestStorageActive && isSyncCategoryEnabled('book');
-
-  // Feed books are fileless (#5307): sweeping them into "Upload All" only fills
-  // the queue with transfers that can never resolve a source. The queue refuses
-  // an imported M4B (#9153).
-  const booksToUpload = getVisibleLibrary().filter(
-    (book) =>
-      book.downloadedAt &&
-      !book.uploadedAt &&
-      !isFeedBook(book) &&
-      !isBookOrbitSyncedBook(book) &&
-      !isAudiobook(book),
-  );
-  const downloadAllowed = readestStorageActive || getActiveFileSyncBackends(settings).length > 0;
-  const booksToDownload = downloadAllowed
-    ? getVisibleLibrary().filter(
-        (book) => book.uploadedAt && !book.downloadedAt && !isFeedBook(book),
-      )
-    : [];
-
-  const handleUploadAll = () => {
-    booksToUpload.forEach((book) => queueUpload(book));
-  };
-
-  const handleDownloadAll = () => {
-    // Background: a library-wide download must not toast once per book (#6418).
-    booksToDownload.forEach((book) => queueDownload(book, undefined, true));
-  };
 
   const filteredTransfers = transfers
     .filter((t) => {
@@ -296,7 +258,7 @@ const TransferQueuePanel: React.FC = () => {
       >
         {/* Header */}
         <div className='border-base-300 flex items-center justify-between border-b p-4'>
-          <h2 className='text-lg font-semibold'>{_('Cloud File Transfers')}</h2>
+          <h2 className='text-lg font-semibold'>{_('Download Queue')}</h2>
           <div className='flex items-center gap-2'>
             {uploadAllowed && booksToUpload.length > 0 && (
               <button
@@ -390,9 +352,7 @@ const TransferQueuePanel: React.FC = () => {
 
         {/* Footer actions */}
         <div className='border-base-300 flex flex-wrap items-center justify-evenly gap-2 border-t p-4'>
-          {transfers.some(
-            (transfer) => transfer.kind !== 'file' && isFailedLikeTransfer(transfer),
-          ) && (
+          {transfers.some(isFailedLikeTransfer) && (
             <button onClick={retryAllFailed} className='btn btn-ghost btn-sm gap-1'>
               <MdRefresh size={iconSize - 2} />
               {_('Retry All')}
