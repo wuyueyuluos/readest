@@ -328,7 +328,7 @@ class TransferManager {
         eventDispatcher.dispatch('toast', {
           type: 'info',
           timeout: 2000,
-          message: messages.success[transfer.type],
+          message: messages.success,
         });
       }
     } catch (error) {
@@ -379,11 +379,11 @@ class TransferManager {
               message: _('Please log in to continue'),
             });
           } else {
-            const errorMessages = getTransferMessages(transfer, _).failure;
+            const errorMessage = getTransferMessages(transfer, _).failure;
 
             eventDispatcher.dispatch('toast', {
               type: 'error',
-              message: errorMessages[transfer.type],
+              message: errorMessage,
             });
           }
         }
