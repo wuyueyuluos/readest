@@ -34,7 +34,6 @@ import BrightnessOverlay from './BrightnessOverlay';
 import { usePagination, viewPagination } from '../hooks/usePagination';
 import { useFoliateEvents } from '../hooks/useFoliateEvents';
 import { useFormFields } from '../hooks/useFormFields';
-import { useProgressSync } from '../hooks/useProgressSync';
 import { useABSProgressSync } from '../hooks/useABSProgressSync';
 import { useProgressAutoSave } from '../hooks/useProgressAutoSave';
 import {
@@ -190,7 +189,6 @@ const PositionFollowers: React.FC<{
   bookKey: string;
   viewRef: React.RefObject<FoliateView | null>;
 }> = ({ bookKey, viewRef }) => {
-  useProgressSync(bookKey);
   useABSProgressSync(bookKey);
   useProgressAutoSave(bookKey);
   useTextTranslation(bookKey, viewRef.current);
