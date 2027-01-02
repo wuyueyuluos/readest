@@ -36,7 +36,6 @@ import {
   seriesLabel,
 } from '@/utils/book';
 import { isFeedBook } from '@/services/rss/feedBookUrl';
-import { isBookOrbitSyncedBook } from '@/services/bookorbit/librarySync';
 import { saveSysSettings } from '@/helpers/settings';
 import BookCover from '@/components/BookCover';
 import BookCoverViewer, { useBookCoverViewer } from '@/components/BookCoverViewer';
@@ -170,7 +169,6 @@ const BookDetailView: React.FC<BookDetailViewProps> = ({
   // Export and Share both read the book file off disk; `fileSize` is only
   // non-null when getBookFileSize could actually open the local copy.
   const hasLocalFile = fileSize !== null;
-  const hasUpdate = !!book.downloadedAt && !!book.metadata?.bookOrbitUpdate;
 
   const toggleSeriesCollapse = () => {
     saveSysSettings(envConfig, 'metadataSeriesCollapsed', !settings.metadataSeriesCollapsed);
@@ -228,23 +226,18 @@ const BookDetailView: React.FC<BookDetailViewProps> = ({
                 <MdOutlineEdit className='hover:fill-blue-500' />
               </button>
             )}
-            {(book.uploadedAt || isBookOrbitSyncedBook(book)) && onDownload && (
+            {book.uploadedAt && onDownload && (
               <button
                 onClick={onDownload}
-                title={hasUpdate ? _('Update Book') : _('Download from Cloud')}
+                title={_('Download from Cloud')}
               >
-                {hasUpdate ? (
-                  <MdOutlineSync className='fill-base-content' />
-                ) : (
-                  <MdOutlineCloudDownload className='fill-base-content' />
-                )}
+                <MdOutlineCloudDownload className='fill-base-content' />
               </button>
             )}
             {/* A feed book is fileless — there is nothing to push (#5307). An
                 imported M4B stays on the device (#9153). */}
             {book.downloadedAt &&
               !isFeedBook(book) &&
-              !isBookOrbitSyncedBook(book) &&
               book.format !== 'M4B' &&
               onUpload && (
                 <button onClick={onUpload} title={_('Upload to Cloud')}>
