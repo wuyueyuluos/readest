@@ -24,6 +24,7 @@ import {
   CONTRAST_STEP,
 } from '@/services/constants';
 import { useEnv } from '@/context/EnvContext';
+import { isAndroidLocalMode } from '@/services/environment';
 import { useThemeStore } from '@/store/themeStore';
 import { useReaderStore } from '@/store/readerStore';
 import { useBookConfig, useBookData } from '@/store/bookDataStore';
@@ -695,9 +696,10 @@ const ViewMenu: React.FC<ViewMenuProps> = ({
         </>
       )}
 
-      <hr aria-hidden='true' className='border-base-300 my-1' />
-
-      <div ref={syncRowRef} style={syncRowSize}>
+      {!isAndroidLocalMode() && (
+        <>
+          <hr aria-hidden='true' className='border-base-300 my-1' />
+          <div ref={syncRowRef} style={syncRowSize}>
         <MenuItem
           label={syncStatus.label}
           description={
@@ -730,9 +732,10 @@ const ViewMenu: React.FC<ViewMenuProps> = ({
             </button>
           }
         />
-      </div>
-
-      <hr aria-hidden='true' className='border-base-300 my-1' />
+          </div>
+          <hr aria-hidden='true' className='border-base-300 my-1' />
+        </>
+      )}
 
       {canToggleFullScreen(appService) && (
         <MenuItem label={_('Fullscreen')} onClick={handleFullScreen} />
@@ -761,9 +764,12 @@ const ViewMenu: React.FC<ViewMenuProps> = ({
       <MenuItem label={_('Reading Statistics')} Icon={PiChartBar} onClick={openReadingStats} />
       <MenuItem label={_('Vocabulary')} Icon={PiCardsThree} onClick={openVocabulary} />
       <MenuItem label={_('Settings')} Icon={PiGear} onClick={openSettingsDialog} />
-      <hr aria-hidden='true' className='border-base-300 my-1' />
-
-      <MenuItem label={_('Share Book')} Icon={IoShareOutline} onClick={handleShare} />
+      {!isAndroidLocalMode() && (
+        <>
+          <hr aria-hidden='true' className='border-base-300 my-1' />
+          <MenuItem label={_('Share Book')} Icon={IoShareOutline} onClick={handleShare} />
+        </>
+      )}
     </Menu>
   );
 };
