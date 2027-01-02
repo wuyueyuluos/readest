@@ -30,7 +30,6 @@ import { fetchShelfEntries } from '@/services/opds/shelf';
 import { useTransferManager } from '@/hooks/useTransferQueue';
 import { useTheme } from '@/hooks/useTheme';
 import { useLibrary } from '@/hooks/useLibrary';
-import { useLibraryFileSync } from '@/app/library/hooks/useLibraryFileSync';
 import { eventDispatcher } from '@/utils/event';
 import { navigateToLibrary, navigateToReader } from '@/utils/nav';
 import { getFileExtFromMimeType } from '@/libs/document';
@@ -203,9 +202,6 @@ export default function BrowserPage() {
 
   useTheme({ systemUIVisible: false });
   useTransferManager(libraryLoaded);
-  // A download imports the book here, off the library screen: publish it to
-  // library.json on WebDAV / Google Drive / S3 too (#7464).
-  useLibraryFileSync();
 
   useEffect(() => {
     startURLRef.current = state.startURL;
@@ -829,8 +825,7 @@ export default function BrowserPage() {
             if (book) {
               queueOPDSBookUploads(!!user, useSettingsStore.getState().settings, [book]);
             }
-            // importBook appended to the store's own array: hand back a new
-            // one so useLibraryFileSync sees the import (#7464).
+            // importBook appended to the store's own array: hand back a new array reference.
             setLibrary([...library]);
             await appService.saveLibraryBooks(library);
             return book;
