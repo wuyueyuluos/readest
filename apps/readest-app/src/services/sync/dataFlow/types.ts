@@ -1,28 +1,10 @@
-import type { FileSyncBackendKind } from '@/services/sync/file/providerRegistry';
-
 /** The reading data an integration can bring in or take out. */
 export type FlowKind = 'progress' | 'notes' | 'books';
 
 /** `pull` moves data into Readest, `push` moves it out. */
 export type FlowDirection = 'pull' | 'push';
 
-export type ConnectorId =
-  | 'readest-cloud'
-  | 'kosync'
-  | 'bookorbit'
-  | 'grimmory'
-  | 'readwise'
-  | 'hardcover'
-  | 'pagebound'
-  | 'neodb'
-  | 'anilist'
-  | 'notion'
-  | 'obsidian'
-  | 'audiobookshelf'
-  | 'opds'
-  | 'localsend'
-  | 'send'
-  | FileSyncBackendKind;
+export type ConnectorId = 'audiobookshelf' | 'opds' | 'localsend' | 'send';
 
 export interface ConnectionCheck {
   ok: boolean;
