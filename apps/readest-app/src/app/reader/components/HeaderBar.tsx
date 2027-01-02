@@ -33,7 +33,6 @@ import { isForcedMobileLayout } from '../utils/mobileLayout';
 import { HighlighterIcon } from '@/components/HighlighterIcon';
 import Button from '@/components/Button';
 import Dropdown from '@/components/Dropdown';
-import ModalPortal from '@/components/ModalPortal';
 import WindowButtons from '@/components/WindowButtons';
 import QuickActionMenu from './annotator/QuickActionMenu';
 import AppearanceToggler from './AppearanceToggler';
@@ -43,7 +42,6 @@ import NotebookToggler from './NotebookToggler';
 import TranslationToggler from './TranslationToggler';
 import DuoBookModeToggler from './DuoBookModeToggler';
 import ViewMenu from './ViewMenu';
-import SyncInfoDialog from './SyncInfoDialog';
 
 interface HeaderBarProps {
   bookKey: string;
@@ -95,25 +93,7 @@ const HeaderBar: React.FC<HeaderBarProps> = ({
   const isTopLeftPanelVisible = uiRtl ? isNotebookVisible : isSideBarVisible;
   const viewSettings = getViewSettings(bookKey);
   const bookData = useBookData(bookKey);
-  // Readest Cloud's per-book stamps. Includes the PUSH stamps so this agrees
-  // with the View menu's sync row, which has always counted them — otherwise
-  // the row could read "Synced 2 minutes ago" while this dialog said "Never
-  // synced" for the same book. Selected as one number: the config itself
-  // changes on every progress save (updatedAt), which the header doesn't show.
-  const nativeLastSyncedAt = useBookDataStore((s) => {
-    const bookConfig = s.getConfig(bookKey);
-    return (
-      Math.max(
-        bookConfig?.lastSyncedAtConfig || 0,
-        bookConfig?.lastSyncedAtNotes || 0,
-        bookConfig?.lastPushedAtConfig || 0,
-        bookConfig?.lastPushedAtNotes || 0,
-      ) || undefined
-    );
-  });
-
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [isMetaHashDialogOpen, setIsMetaHashDialogOpen] = useState(false);
   const [headerWidth, setHeaderWidth] = useState(0);
   const view = getView(bookKey);
   const iconSize18 = useResponsiveSize(18);
@@ -427,21 +407,8 @@ const HeaderBar: React.FC<HeaderBarProps> = ({
               >
                 <ViewMenu
                   bookKey={bookKey}
-                  onShowMetaHashDialog={() => setIsMetaHashDialogOpen(true)}
                 />
               </Dropdown>
-              {isMetaHashDialogOpen && (
-                <ModalPortal showOverlay={false}>
-                  <SyncInfoDialog
-                    isOpen={isMetaHashDialogOpen}
-                    bookKey={bookKey}
-                    metadata={bookData?.bookDoc?.metadata ?? bookData?.book?.metadata}
-                    storedMetaHash={bookData?.book?.metaHash}
-                    nativeLastSyncedAt={nativeLastSyncedAt}
-                    onClose={() => setIsMetaHashDialogOpen(false)}
-                  />
-                </ModalPortal>
-              )}
               <WindowButtons
                 className='window-buttons flex items-center'
                 headerRef={headerRef}
