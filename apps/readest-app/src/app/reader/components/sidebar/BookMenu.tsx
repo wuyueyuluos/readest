@@ -11,14 +11,12 @@ import { useSidebarStore } from '@/store/sidebarStore';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useParallelViewStore } from '@/store/parallelViewStore';
-import { isAndroidLocalMode, isWebAppPlatform } from '@/services/environment';
+
 import { eventDispatcher } from '@/utils/event';
 import { canPairAudiobook } from '@/utils/audiobook';
-import { DOWNLOAD_READEST_URL } from '@/services/constants';
 import { getChapterSeries } from '@/services/anilist';
 import { saveViewSettings } from '@/helpers/settings';
 import { setProofreadRulesVisibility } from '@/app/reader/components/ProofreadRules';
-import { setAboutDialogVisible } from '@/components/AboutWindow';
 import useBooksManager from '../../hooks/useBooksManager';
 import { openBookDetails } from '../../utils/bookDetails';
 import MenuItem from '@/components/MenuItem';
@@ -74,14 +72,6 @@ const BookMenu: React.FC<BookMenuProps> = ({
   };
   const handleShowBookDetails = () => {
     if (bookData?.book) openBookDetails(bookData.book);
-    setIsDropdownOpen?.(false);
-  };
-  const showAboutReadest = () => {
-    setAboutDialogVisible(true);
-    setIsDropdownOpen?.(false);
-  };
-  const downloadReadest = () => {
-    window.open(DOWNLOAD_READEST_URL, '_blank');
     setIsDropdownOpen?.(false);
   };
   const handleExportAnnotations = () => {
@@ -418,13 +408,6 @@ const BookMenu: React.FC<BookMenuProps> = ({
         />
       )}
       <MenuItem label={_('Reload Page')} shortcut='Shift+R' onClick={handleReloadPage} />
-      {!isAndroidLocalMode() && (
-        <>
-          <hr aria-hidden='true' className='border-base-200 my-1' />
-          {isWebAppPlatform() && <MenuItem label={_('Download Readest')} onClick={downloadReadest} />}
-          <MenuItem label={_('About Readest')} onClick={showAboutReadest} />
-        </>
-      )}
     </Menu>
   );
 };
