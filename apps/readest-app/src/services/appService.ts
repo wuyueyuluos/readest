@@ -32,7 +32,7 @@ import type { ImportedDictionary } from './dictionaries/types';
 import type { SelectedFile } from '@/hooks/useFileSelector';
 
 import * as BookSvc from './bookService';
-import * as CloudSvc from './cloudService';
+import * as BookFileSvc from './bookFileService';
 import { recordPurge } from './deletedDownload';
 import * as DictSvc from './dictionaries/dictionaryService';
 import * as FontSvc from './fontService';
@@ -421,7 +421,7 @@ export abstract class BaseAppService implements AppService {
     // Purge removes the cache directory itself. Other local actions keep
     // their queued audio if deleting the book file fails.
     if (deleteAction !== 'purge') {
-      await CloudSvc.deleteBook(this.fs, book, deleteAction);
+      await BookFileSvc.deleteBook(this.fs, book, deleteAction);
     }
     const [{ ttsDownloadManager }, { clearBookTTSDownloads }, { ttsSessionManager }] =
       await Promise.all([
