@@ -2455,7 +2455,6 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
       <ReadingStatsDialog />
       <VocabularyDialog />
       <KeyboardShortcutsHelp />
-      <LocalSendManager />
       <UpdaterWindow />
       <MigrateDataWindow />
       <BackupWindow onPullLibrary={pullLibrary} />
