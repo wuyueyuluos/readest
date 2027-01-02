@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import Image from 'next/image';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { FcGoogle } from 'react-icons/fc';
@@ -10,7 +10,6 @@ import { getAppIconSrc } from '@/utils/appIcon';
 import { ProviderLogin, SignInButton, type OAuthProvider } from './ProviderLogin';
 import CodeSignIn from './CodeSignIn';
 import EmailPasswordAuth from './EmailPasswordAuth';
-import ReadestCloudOptIn from './ReadestCloudOptIn';
 
 interface AuthPanelProps {
   supabaseClient: SupabaseClient;
@@ -32,14 +31,7 @@ export default function AuthPanel({
   // browser that opens it: without a browser (Readest Lite) the password and the QR code,
   // approved on another device, are what work.
   const hasBrowser = appService?.isBrowserSupported !== false;
-  // `signInWithOAuth` redirects the whole page on web, which can cut off the
-  // opt-in's settings write. Hold sign-in until it has landed. Null until the
-  // user actually touches the checkbox, so the common path adds no delay.
-  const pendingCloudChoice = useRef<Promise<unknown> | null>(null);
-  const handleProviderSignIn = async (provider: OAuthProvider) => {
-    await pendingCloudChoice.current;
-    return onProviderSignIn(provider);
-  };
+  const handleProviderSignIn = (provider: OAuthProvider) => onProviderSignIn(provider);
 
   return (
     <div className='flex w-full max-w-sm flex-col items-center gap-6'>
@@ -109,11 +101,7 @@ export default function AuthPanel({
           />
         </>
       )}
-      <ReadestCloudOptIn
-        onPendingWrite={(write) => {
-          pendingCloudChoice.current = write;
-        }}
-      />
+
     </div>
   );
 }
