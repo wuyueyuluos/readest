@@ -408,7 +408,7 @@ class TransferManager {
 
   /** A book entry in the data flow log is a file that moved, never its metadata. */
   private recordBookFile(transfer: TransferItem, error?: string): void {
-    if (transfer.kind !== 'book' || transfer.type === 'delete') return;
+    if (transfer.type !== 'download') return;
     const { bookHash, bookTitle } = transfer;
     if (isShelfEntryHash(bookHash)) {
       recordFlow({ connector: 'opds', direction: 'pull', kind: 'books', bookTitle, error });
@@ -522,7 +522,7 @@ class TransferManager {
       // downloads are still executable by the Android app.
       const validTransfers = Object.fromEntries(
         Object.entries(data.transfers).filter(([, transfer]) => {
-          if (transfer.kind !== 'book' || transfer.type !== 'download') return false;
+          if (transfer.type !== 'download') return false;
           if (isShelfEntryHash(transfer.bookHash)) return true;
           const book = this.getLibrary?.().find((entry) => entry.hash === transfer.bookHash);
           return !!book && isAbsOfflineCapable(book);
