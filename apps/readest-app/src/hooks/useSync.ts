@@ -74,7 +74,9 @@ const recordCloudFlow = (
   recordFlow({ connector: 'readest-cloud', direction, kind, count: entries, error });
 };
 
-export const BOOKS_PULL_PAGE_SIZE = 1000;\n\nconst isCloudAccountSyncEnabled = (): boolean => false;
+export const BOOKS_PULL_PAGE_SIZE = 1000;
+
+const isCloudAccountSyncEnabled = (): boolean => false;
 
 /**
  * Pull the books delta in bounded pages: a delta grown to a whole 10k-book
