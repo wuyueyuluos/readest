@@ -37,7 +37,7 @@ export const useSettingsSync = () => {
     // One re-read at a time, in arrival order, so an older read never lands last.
     let adopting = Promise.resolve();
     let received = 0;
-    const unlistenPromise = subscribeSettingsSync((payload) => {
+    const unlistenPromise = subscribeSettingsSync((_payload) => {
       const turn = ++received;
       adopting = adopting
         .then(async () => {
