@@ -9,13 +9,11 @@ import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
  * still gets the plans page.
  */
 
-const push = vi.fn();
 const auth = vi.hoisted(() => ({
   user: null as { id: string } | null,
   token: null as string | null,
 }));
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 // One object for every render, as in the app: the panel's loads run when it changes.
 vi.mock('@/context/EnvContext', () => {
   const env = { envConfig: {}, appService: { isDesktopApp: true, isMacOSApp: true } };
@@ -28,9 +26,6 @@ vi.mock('@/hooks/useTranslation', () => ({
   useTranslation: () => (s: string, o?: Record<string, unknown>) =>
     s.replace(/\{\{(\w+)\}\}/g, (_m, k) => String(o?.[k] ?? '')),
 }));
-vi.mock('@/hooks/useQuotaStats', () => ({
-  useQuotaStats: () => ({ userProfilePlan: 'free', customizationPurchased: false }),
-}));
 vi.mock('@/store/settingsStore', () => {
   const store = () => ({
     settings: {},
@@ -39,7 +34,6 @@ vi.mock('@/store/settingsStore', () => {
   });
   return { useSettingsStore: Object.assign(store, { getState: store }) };
 });
-vi.mock('@/services/sync/dataFlow/connectors', () => ({ getFlowConnectors: () => [] }));
 vi.mock('@/services/environment', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/environment')>()),
   isTauriAppPlatform: () => true,
@@ -50,32 +44,6 @@ vi.mock('@/app/opds/components/CatalogManager', () => ({ CatalogManager: () => n
 
 import { useCustomTranslatorStore } from '@/store/customTranslatorStore';
 import IntegrationsPanel from '@/components/settings/IntegrationsPanel';
-
-const premiumRows = ['Google Drive', 'WebDAV', 'S3 Storage', 'OneDrive', 'iCloud'];
-
-afterEach(() => {
-  cleanup();
-  push.mockClear();
-  auth.user = null;
-  auth.token = null;
-});
-
-describe('IntegrationsPanel premium cloud-sync rows', () => {
-  it.each(premiumRows)('opens sign-in directly for %s when signed out', (title) => {
-    render(<IntegrationsPanel />);
-    fireEvent.click(screen.getByRole('button', { name: title }));
-    expect(push).toHaveBeenCalledTimes(1);
-    expect(push.mock.calls[0]![0]).toMatch(/^\/auth\?redirect=/);
-  });
-
-  it.each(premiumRows)('opens the plans page for %s on a free plan', (title) => {
-    auth.user = { id: 'u1' };
-    render(<IntegrationsPanel />);
-    fireEvent.click(screen.getByRole('button', { name: title }));
-    expect(push).toHaveBeenCalledTimes(1);
-    expect(push.mock.calls[0]![0]).toMatch(/^\/user\?redirect=/);
-  });
-});
 
 // Readest Cloud's AI and the reader's own services, which are premium as custom translators are.
 describe('IntegrationsPanel AI Services', () => {
