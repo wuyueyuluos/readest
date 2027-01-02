@@ -6,11 +6,8 @@ import { useTransferStore, TransferType, isFailedLikeTransfer } from '@/store/tr
 import { transferManager } from '@/services/transferManager';
 import { Book } from '@/types/book';
 
-// The `libraryLoaded = true` default lets surfaces like SettingsMenu and
-// TransferQueuePanel initialize the manager on mount, before settings
-// hydrate. That is safe: the manager defers book uploads until
-// settings.version is truthy and reconciles them against the selected
-// cloud sync provider once it is (see transferManager.isSettingsLoaded).
+// The `libraryLoaded = true` default lets the transfer queue initialize
+// when it is mounted by a library surface.
 //
 // Starts the manager without reading the store, for a page that only needs the
 // queue running: reading `transfers` re-renders the caller on every progress
@@ -47,16 +44,8 @@ export function useTransferQueue(libraryLoaded = true, delayInit = 0) {
   const isQueuePaused = useTransferStore((state) => state.isQueuePaused);
   const setIsTransferQueueOpen = useTransferStore((state) => state.setIsTransferQueueOpen);
 
-  const queueUpload = useCallback((book: Book, priority?: number) => {
-    return transferManager.queueUpload(book, priority);
-  }, []);
-
   const queueDownload = useCallback((book: Book, priority?: number, isBackground?: boolean) => {
     return transferManager.queueDownload(book, priority, isBackground);
-  }, []);
-
-  const queueBatchUploads = useCallback((books: Book[], priority?: number) => {
-    return transferManager.queueBatchUploads(books, priority);
   }, []);
 
   const cancelTransfer = useCallback((transferId: string) => {
@@ -141,9 +130,7 @@ export function useTransferQueue(libraryLoaded = true, delayInit = 0) {
     hasActiveTransfers,
 
     setIsTransferQueueOpen,
-    queueUpload,
     queueDownload,
-    queueBatchUploads,
     cancelTransfer,
     retryTransfer,
     retryAllFailed,
