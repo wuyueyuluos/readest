@@ -19,7 +19,7 @@ import { SchemaType } from '@/services/database/migrate';
 import { Book, BookConfig, BookContent, ImportBookOptions, ViewSettings } from '@/types/book';
 import type { BookNav } from '@/services/nav';
 import { getLibraryFilename, getLibraryBackupFilename } from '@/utils/book';
-import { getDirPath, getFilename } from '@/utils/path';
+import { getFilename } from '@/utils/path';
 
 import { getOSPlatform } from '@/utils/misc';
 import { broadcastGlobalSettings } from '@/utils/settingsSync';
