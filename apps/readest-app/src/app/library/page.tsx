@@ -10,7 +10,7 @@ import dynamic from 'next/dynamic';
 import { ReadonlyURLSearchParams, useSearchParams } from 'next/navigation';
 
 import { Book, type BookNote, BooksGroup, type LibrarySearchConfig } from '@/types/book';
-import { AppService, DeleteAction } from '@/types/system';
+import { AppService } from '@/types/system';
 import {
   buildBookLookupIndex,
   collectKnownSourcePaths,
@@ -30,13 +30,12 @@ import { addLibrarySearchHistory } from './utils/searchHistory';
 import type { LibrarySearchTarget } from '@/types/book';
 import { navigateToLibrary, navigateToReader } from '@/utils/nav';
 import { splitLibraryOpenIds } from '@/utils/audiobook';
-import { listFormater, markBookDeleted } from '@/utils/book';
+import { listFormater } from '@/utils/book';
 import { BookFileNotFoundError, getImportErrorMessage, ImportError } from '@/services/errors';
 import { ingestFile, queueBookUpload } from '@/services/ingestService';
 import { saveBookMetadataEdit } from '@/services/bookMetadataEdit';
 import { eventDispatcher } from '@/utils/event';
 import { transferManager } from '@/services/transferManager';
-import { purgeCloudBookData } from '@/services/purgeCloudBookData';
 import { getFilename, joinScannedPath } from '@/utils/path';
 import {
   extractCollectionPack,
@@ -1313,66 +1312,23 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
   const [preview, setPreview] = useState<Book>();
   const { openBook } = useOpenBook({ setLoading, handleBookDownload });
 
-  const handleBookDelete = (deleteAction: DeleteAction) => {
+  const handleBookDelete = (deleteAction: 'both' | 'local' | 'purge') => {
     return async (book: Book) => {
       const deletionMessages = {
         both: _('Book deleted: {{title}}', { title: book.title }),
-        cloud: _('Deleted cloud backup of the book: {{title}}', { title: book.title }),
         local: _('Deleted local copy of the book: {{title}}', { title: book.title }),
         purge: _('Purged book data: {{title}}', { title: book.title }),
       };
       const deletionFailMessages = {
         both: _('Failed to delete book: {{title}}', { title: book.title }),
-        cloud: _('Failed to delete cloud backup of the book: {{title}}', { title: book.title }),
         local: _('Failed to delete local copy of the book: {{title}}', { title: book.title }),
         purge: _('Failed to purge book data: {{title}}', { title: book.title }),
       };
 
       try {
-        // Purge also erases the book's synced progress and notes, or the next
-        // open pulls them straight back (#6532). It runs first: if the network
-        // step fails, nothing irreversible has happened locally yet.
-        if (deleteAction === 'purge' && user) {
-          await purgeCloudBookData(book.hash);
-        }
-
-        // Handle local deletion immediately. Purge mirrors 'both' (tombstone +
-        // queued cloud delete) but hands 'purge' to deleteBook, which also wipes
-        // the entire Books/<hash>/ folder (config/nav/cover) — issue #4615.
-        if (deleteAction === 'local' || deleteAction === 'both' || deleteAction === 'purge') {
-          await appService?.deleteBook(book, deleteAction === 'purge' ? 'purge' : 'local');
-          if (deleteAction === 'both' || deleteAction === 'purge') {
-            // The tombstone also bumps `updatedAt`, so it outranks the row's
-            // own older page-turn progress in the whole-row sync merge — see
-            // markBookDeleted for what broke without that (#6663).
-            markBookDeleted(book, Date.now(), deleteAction === 'purge');
-          } else {
-            // "Remove from Device Only" must never leave stale authorization
-            // from an older delete/re-import cycle on the live row.
-            book.fileSyncDeletionRequestedAt = null;
-          }
-          await updateBook(envConfig, book);
-          clearBookData(book.hash);
-        }
-
-        // Cloud deletion. The transfer queue only speaks to Readest storage, so a
-        // book whose cloud copy lives on the selected third-party provider must
-        // not be routed through it — it would delete nothing. 'both' / 'purge'
-        // tombstoned the book above, and the file sync GCs a tombstoned book's
-        // remote directory on its next run, so the removal is already covered.
-        // ("Remove from Cloud Only" is not offered for those providers — see
-        // BookDetailModal.)
-        if (deleteAction === 'cloud' || deleteAction === 'both' || deleteAction === 'purge') {
-          if (isReadestCloudStorageActive(useSettingsStore.getState().settings)) {
-            const transferId = transferManager.queueDelete(book, 1, true);
-            if (!transferId) {
-              throw new Error('Failed to queue cloud deletion');
-            }
-          } else {
-            book.uploadedAt = null;
-            await updateBook(envConfig, book);
-          }
-        }
+        await appService?.deleteBook(book, deleteAction === 'purge' ? 'purge' : 'local');
+        await updateBook(envConfig, book);
+        clearBookData(book.hash);
 
         eventDispatcher.dispatch('toast', {
           type: 'info',
