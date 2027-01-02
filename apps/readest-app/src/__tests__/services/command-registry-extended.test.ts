@@ -63,7 +63,6 @@ function createMockOptions(
     toggleScreenWakeLock: vi.fn(),
     reloadPage: vi.fn(),
     toggleOpenLastBooks: vi.fn(),
-    toggleTelemetry: vi.fn(),
     isDesktop: false,
     isMobile: false,
     isMobileApp: false,
