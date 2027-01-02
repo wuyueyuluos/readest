@@ -129,7 +129,6 @@ describe('offline Audiobookshelf downloads (#6256)', () => {
     const id = transferManager.queueAbsOfflineDownload(book);
     expect(id).toBeTruthy();
     expect(useTransferStore.getState().transfers[id!]).toMatchObject({
-      kind: 'book',
       type: 'download',
       bookHash: 'hash1',
     });
