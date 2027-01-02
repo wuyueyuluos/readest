@@ -82,7 +82,6 @@ import { MIMETYPES, EXTS } from '@/libs/document';
 import { makeSafeFilename } from '@/utils/misc';
 import { md5Fingerprint } from '@/utils/md5';
 import { isTauriAppPlatform } from '@/services/environment';
-import { isLocalSendEnabled } from '@/services/localsend/devicePrefs';
 import { splitLibraryOpenIds } from '@/utils/audiobook';
 import { getShelfEntryHash } from '@/services/opds/types';
 
@@ -95,7 +94,6 @@ import OPDSShelfItem, { createOPDSShelfBooks, getOPDSShelfURL } from './OPDSShel
 import { BookshelfDragDrop, BookshelfDragItem, type BookshelfDrop } from './BookshelfDragDrop';
 import { useBookshelfSelectionBox } from '../hooks/useBookshelfSelectionBox';
 import SelectModeActions from './SelectModeActions';
-import ShareBookDialog from './ShareBookDialog';
 import { createCollectionPack, READEST_PACK_MIME } from '@/services/pack/packService';
 import { useAuth } from '@/context/AuthContext';
 import GroupingModal from './GroupingModal';
@@ -803,26 +801,6 @@ const Bookshelf: React.FC<BookshelfProps> = ({
     }
   };
 
-  const sendSelectedNearby = () => {
-    const ids = expandBookshelfSelection(getSelectedBooks(), sortedBookshelfItems);
-    const books = ids
-      .map((id) => filteredBooks.find((book) => book.hash === id))
-      .filter((book): book is Book => !!book);
-    if (books.length === 0) return;
-    setShowSelectModeActions(false);
-    handleSetSelectMode(false);
-
-    // Several books from one group travel as a .rbooks pack so the receiver
-    // restores the group; a single book is sent as itself.
-    const collectionName = books.length > 1 ? getCommonGroupName(books) : undefined;
-
-    eventDispatcher.dispatch('localsend-send-books', {
-      books,
-      asPack: !!collectionName,
-      collectionName,
-    });
-  };
-
   const handlePackSelectedBooks = async () => {
     if (!appService) return;
     const ids = expandBookshelfSelection(getSelectedBooks(), sortedBookshelfItems);
@@ -950,30 +928,7 @@ const Bookshelf: React.FC<BookshelfProps> = ({
   }, []);
 
   const { user, token } = useAuth();
-  const [shareDialogBook, setShareDialogBook] = useState<Book | null>(null);
   const [audioBooks, setAudioBooks] = useState<Book[]>([]);
-
-  useEffect(() => {
-    const handleShareIntent = (event: CustomEvent) => {
-      const book = (event.detail as { book?: Book } | undefined)?.book;
-      if (!book) return;
-      if (!user) {
-        // Logged-out users can't share their own files; route through the
-        // login flow instead. The /auth route preserves a return path.
-        eventDispatcher.dispatch('toast', {
-          type: 'info',
-          message: _('Sign in to share books'),
-          timeout: 2500,
-        });
-        return;
-      }
-      setShareDialogBook(book);
-    };
-    eventDispatcher.on('show-share-dialog', handleShareIntent);
-    return () => {
-      eventDispatcher.off('show-share-dialog', handleShareIntent);
-    };
-  }, [user, _]);
 
   // OverlayScrollbars + Virtuoso integration: Virtuoso manages its own
   // scroller; OverlayScrollbars wraps it for overlay scrollbar rendering.
@@ -1543,8 +1498,6 @@ const Bookshelf: React.FC<BookshelfProps> = ({
             !!appService &&
             (appService.isIOSApp || appService.isAndroidApp || appService.isMacOSApp)
           }
-          sendNearbyEnabled={isTauriAppPlatform() && isLocalSendEnabled()}
-          onSendNearby={sendSelectedNearby}
           canDownload={downloadableBooks.length + absOfflineBooks.length > 0}
           onOpen={openSelectedBooks}
           onGroup={groupSelectedBooks}
@@ -1657,11 +1610,6 @@ const Bookshelf: React.FC<BookshelfProps> = ({
           onFinishSeriesRange={finishSeriesRange}
         />
       )}
-      <ShareBookDialog
-        isOpen={!!shareDialogBook}
-        book={shareDialogBook}
-        onClose={() => setShareDialogBook(null)}
-      />
     </div>
   );
 };
