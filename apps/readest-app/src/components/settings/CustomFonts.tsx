@@ -1,23 +1,17 @@
 import clsx from 'clsx';
 import React, { useState } from 'react';
-import { MdAdd, MdDelete, MdOutlineCloudDownload, MdOutlineFolder } from 'react-icons/md';
+import { MdAdd, MdDelete, MdOutlineFolder } from 'react-icons/md';
 import { IoMdCloseCircleOutline } from 'react-icons/io';
 import { useEnv } from '@/context/EnvContext';
 import { useReaderStore } from '@/store/readerStore';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useCustomFontStore } from '@/store/customFontStore';
-import { useTransferStore } from '@/store/transferStore';
 import { useFileSelector } from '@/hooks/useFileSelector';
 import { getFontNameFamily } from '@/hooks/useFontPreviews';
 import { isTauriAppPlatform } from '@/services/environment';
 import { saveSysSettings, saveViewSettings } from '@/helpers/settings';
 import { CustomFont, mountCustomFont } from '@/styles/fonts';
-import {
-  queueReplicaBinaryDownload,
-  queueReplicaBinaryUpload,
-} from '@/services/sync/replicaBinaryUpload';
-import { runFileFontDownload } from '@/services/sync/file/runLibrarySync';
 import { eventDispatcher } from '@/utils/event';
 import { getFilename } from '@/utils/path';
 import { requestStoragePermission } from '@/utils/permission';
@@ -94,7 +88,6 @@ const CustomFonts: React.FC<CustomFontsProps> = ({ bookKey, onBack, hasCJKFont }
     saveCustomFonts,
   } = useCustomFontStore();
   const { getViewSettings } = useReaderStore();
-  const { getReplicaTransfer } = useTransferStore();
   const viewSettings = getViewSettings(bookKey) || settings.globalViewSettings;
   const [isDeleteMode, setIsDeleteMode] = useState(false);
   // null = idle, true = importing (spinner), { family } = done importing (show font name).
@@ -102,7 +95,6 @@ const CustomFonts: React.FC<CustomFontsProps> = ({ bookKey, onBack, hasCJKFont }
   const [importingFont, setImportingFont] = useState<true | { family: string } | null>(null);
   // A file sync backend downloads in place, outside the transfer queue: the
   // spinner belongs to the pick that started the download.
-  const [fileDownloads, setFileDownloads] = useState<{ family: string }[]>([]);
 
   const { selectFiles } = useFileSelector(appService, _);
 
@@ -146,7 +138,6 @@ const CustomFonts: React.FC<CustomFontsProps> = ({ bookKey, onBack, hasCJKFont }
             if (!isTauriAppPlatform()) {
               mountCustomFont(document, await loadFont(envConfig, customFont.id));
             }
-            if (appService) void queueReplicaBinaryUpload('font', customFont, appService);
           }
         }
       } finally {
@@ -198,61 +189,7 @@ const CustomFonts: React.FC<CustomFontsProps> = ({ bookKey, onBack, hasCJKFont }
     }
   };
 
-  const isOnDevice = (font: CustomFont) => !font.unavailable && !font.error;
-
-  // The faces this device lacks. A listed face can also be here as the user's
-  // own import of another file, which leaves nothing to download (#9441).
-  // The name alone can't tell: some fonts name every weight alike.
-  const getCloudFonts = (family: FontFamily) =>
-    family.fonts.filter(
-      (font) =>
-        font.unavailable &&
-        !family.fonts.some(
-          (f) =>
-            isOnDevice(f) &&
-            f.name === font.name &&
-            f.weight === font.weight &&
-            f.style === font.style &&
-            !!f.variable === !!font.variable,
-        ),
-    );
-
-  const isFamilyDownloading = (family: FontFamily) =>
-    fileDownloads.some((download) => download.family === family.name) ||
-    family.fonts.some((f) => f.contentId && getReplicaTransfer('font', f.contentId, 'download'));
-
-  const handleSelectFamily = async (family: FontFamily) => {
-    // Synced fonts download on demand: fetch every missing weight of the
-    // family, then select it — the download handler mounts the faces. A file
-    // sync backend goes first (#7793): a font that came through one may not be
-    // in Readest Cloud, while queuing a Readest Cloud download can't tell.
-    const cloudFonts = getCloudFonts(family);
-    const selection = { family: family.name };
-    const pick = `${bookKey}/${family.name}`;
-    latestPicks[targetFont] = pick;
-    if (cloudFonts.length > 0) {
-      setFileDownloads((downloads) => [...downloads, selection]);
-      const queued = await Promise.all(
-        cloudFonts.map(
-          async (font) =>
-            (await runFileFontDownload(envConfig, font)) ||
-            (await queueReplicaBinaryDownload('font', font)) ||
-            // Listed before its backend's Sync Custom Fonts was turned off (#7965).
-            (await runFileFontDownload(envConfig, font, true)),
-        ),
-      ).finally(() => setFileDownloads((downloads) => downloads.filter((d) => d !== selection)));
-      if (!queued.some(Boolean)) {
-        eventDispatcher.dispatch('toast', { type: 'error', message: _('Download failed') });
-        if (!family.fonts.some(isOnDevice)) return;
-      }
-      const bookSettings = getViewSettings(bookKey);
-      // A book with settings of its own was closed: the font would go to all books instead.
-      if (!bookSettings && viewSettings.isGlobal === false) return;
-      // A font chosen while this one downloaded stays, here or anywhere else (#9944).
-      const { globalViewSettings } = useSettingsStore.getState().settings;
-      const current = (bookSettings || globalViewSettings)[targetFont];
-      if (pick !== latestPicks[targetFont] || current !== currentFontFamily) return;
-    }
+  const handleSelectFamily = (family: FontFamily) => {
     saveViewSettings(envConfig, bookKey, targetFont, family.name);
   };
 
@@ -278,7 +215,7 @@ const CustomFonts: React.FC<CustomFontsProps> = ({ bookKey, onBack, hasCJKFont }
   };
 
   const availableFonts = customFonts
-    .filter((font) => !font.deletedAt)
+    .filter((font) => !font.deletedAt && !font.unavailable)
     .sort((a, b) => (b.downloadedAt || 0) - (a.downloadedAt || 0));
 
   // Exclude the font that's currently shown by the importingFont card so
@@ -384,8 +321,6 @@ const CustomFonts: React.FC<CustomFontsProps> = ({ bookKey, onBack, hasCJKFont }
         )}
 
         {availableFamilies.map((family) => {
-          const isCloudOnly = getCloudFonts(family).length > 0;
-          const isDownloading = isCloudOnly && isFamilyDownloading(family);
           return (
             <div
               role='none'
@@ -402,21 +337,6 @@ const CustomFonts: React.FC<CustomFontsProps> = ({ bookKey, onBack, hasCJKFont }
               title={family.fonts.map((f) => f.name).join('\n')}
             >
               <div className='card-body flex flex-row items-center justify-center gap-2 p-2'>
-                {isDownloading ? (
-                  <span
-                    role='status'
-                    aria-label={_('Downloading…')}
-                    className='loading loading-spinner loading-xs text-base-content/60 shrink-0'
-                  />
-                ) : (
-                  isCloudOnly && (
-                    <MdOutlineCloudDownload
-                      role='img'
-                      aria-label={_('Download from Cloud')}
-                      className='text-base-content/60 h-4 w-4 shrink-0'
-                    />
-                  )
-                )}
                 <div
                   style={{
                     fontFamily: getFontNameFamily(family.name, 'sans-serif'),
