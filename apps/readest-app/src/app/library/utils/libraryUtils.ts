@@ -1,4 +1,3 @@
-import { isBookOrbitSyncedBook } from '@/services/bookorbit/librarySync';
 import { Book, BooksGroup, ReadingStatus } from '@/types/book';
 import {
   CalibreGroupByType,
@@ -243,29 +242,6 @@ export const findSelectedManualGroup = (
 };
 
 /**
- * The books a bulk Download should actually fetch (#5244): the selection
- * expanded through {@link expandBookshelfSelection}, narrowed to the books that
- * live in the cloud but not on this device. The predicate matches the per-book
- * "Download Book" affordance — a feed book has no file to fetch (#5307), and a
- * book that was never uploaded or is already local has nothing to pull down.
- */
-export const selectDownloadableBooks = (
-  ids: string[],
-  items: (Book | BooksGroup)[],
-  books: Book[],
-): Book[] => {
-  const hashes = new Set(expandBookshelfSelection(ids, items));
-  return books.filter(
-    (book) =>
-      hashes.has(book.hash) &&
-      !book.deletedAt &&
-      !isFeedBook(book) &&
-      !!book.uploadedAt &&
-      !book.downloadedAt,
-  );
-};
-
-/**
  * The Audiobookshelf audiobooks a bulk Download should keep on the device
  * (#6256): the expanded selection narrowed to the books the per-book
  * "Download for Offline" action applies to and that aren't offline yet.
@@ -285,15 +261,8 @@ export const selectAbsOfflineBooks = (
   );
 };
 
-/**
- * Whether a bulk "Remove from Device Only" may drop this book's local file
- * (#7318): only when the book stays somewhere else — the cloud, or the
- * Audiobookshelf server for an offline ABS download — so the library keeps a
- * copy to download again.
- */
-export const canRemoveFromDeviceOnly = (book: Book): boolean =>
-  (!!book.downloadedAt && (!!book.uploadedAt || isBookOrbitSyncedBook(book))) ||
-  !!book.absDownloadedAt;
+/** Whether a local file can be removed while retaining an Audiobookshelf offline copy. */
+export const canRemoveFromDeviceOnly = (book: Book): boolean => !!book.absDownloadedAt;
 
 // Calibre custom column names and values, flattened for searching (#4811).
 const getCalibreColumnsText = (item: Book) =>
@@ -1387,9 +1356,6 @@ export type BookContextMenuItemId =
   | 'showDetails'
   | 'showInFinder'
   | 'searchGoodreads'
-  | 'download'
-  | 'upload'
-  | 'share'
   | 'sendNearby'
   | 'offlineDownload'
   | 'offlineRemove'
@@ -1535,25 +1501,8 @@ export const getBookContextMenuItemIds = (
     ids.push('clearStatus');
   }
   ids.push('showDetails', 'showInFinder', 'searchGoodreads');
-  // A feed book has no file to move: every transfer action would fail, and the
-  // share dialog uploads before it can hand out a link (issue #5307).
-  if (!isFeedBook(book)) {
-    if (book.uploadedAt && !book.downloadedAt) ids.push('download');
-    // A BookOrbit book stays out of cloud storage: the server holds the file.
-    // So does an imported M4B, until syncing audio is decided (#8770).
-    if (
-      !book.uploadedAt &&
-      book.downloadedAt &&
-      !isBookOrbitSyncedBook(book) &&
-      !isAudiobook(book)
-    ) {
-      ids.push('upload');
-    }
-    // Share is offered for any local-or-uploaded book; the dialog uploads first
-    // if the book hasn't been pushed yet.
-    if ((book.downloadedAt || book.uploadedAt) && !isAudiobook(book)) ids.push('share');
-    // LocalSend needs the file on this device; cloud-only books are excluded.
-    if (opts?.localSend && (book.downloadedAt || book.filePath)) ids.push('sendNearby');
+  if (!isFeedBook(book) && opts?.localSend && (book.downloadedAt || book.filePath)) {
+    ids.push('sendNearby');
   }
   // Keep an Audiobookshelf book's media on the device (#6256); needs a native
   // filesystem, so the caller enables it on Tauri only.
