@@ -4,17 +4,13 @@ import { useEnv } from '@/context/EnvContext';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useAppRouter } from '@/hooks/useAppRouter';
-import { hasFileSyncMirror, useMakeBookAvailable } from '@/hooks/useMakeBookAvailable';
+import { useMakeBookAvailable } from '@/hooks/useMakeBookAvailable';
 import { eventDispatcher } from '@/utils/event';
 import { navigateToReader, openReaderTab, showReaderWindow } from '@/utils/nav';
 import { isAbsEbook, isAudiobook } from '@/utils/audiobook';
 
 interface UseOpenBookOptions {
   setLoading: Dispatch<SetStateAction<boolean>>;
-  handleBookDownload: (
-    book: Book,
-    options?: { redownload?: boolean; queued?: boolean },
-  ) => Promise<boolean>;
 }
 
 /**
@@ -26,12 +22,12 @@ interface UseOpenBookOptions {
  * `openBook` resolves to whether this page is being left for the book.
  * With `newTab` (web only) the book opens in a browser tab of its own.
  */
-export const useOpenBook = ({ setLoading, handleBookDownload }: UseOpenBookOptions) => {
+export const useOpenBook = ({ setLoading }: UseOpenBookOptions) => {
   const _ = useTranslation();
   const router = useAppRouter();
   const { appService } = useEnv();
   const { settings } = useSettingsStore();
-  const makeBookAvailable = useMakeBookAvailable({ setLoading, handleBookDownload });
+  const makeBookAvailable = useMakeBookAvailable({ setLoading });
 
   const openBook = useCallback(
     async (
@@ -67,9 +63,7 @@ export const useOpenBook = ({ setLoading, handleBookDownload }: UseOpenBookOptio
       if (
         book.filePath &&
         !isAbsEbook(book) &&
-        !book.uploadedAt &&
-        !book.deletedAt &&
-        !hasFileSyncMirror()
+        !book.deletedAt
       ) {
         const available = await appService?.isBookAvailable(book);
         if (!available) {
