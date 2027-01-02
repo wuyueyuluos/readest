@@ -106,10 +106,10 @@ describe('auth proxy worker', () => {
       const response = await worker.fetch(request, env);
 
       expect(response.status).toBe(200);
-      expect(describeUserAgent(forwarded().headers.get('user-agent'))).toEqual({
-        client: 'Readest',
-        os: '阅读器',
-      });
+      const agent = forwarded().headers.get('user-agent');
+      const wrapped = agent?.match(/^ReadestAuthProxy\\/1 ([A-Za-z0-9+/]+={0,2})$/);
+      expect(wrapped).not.toBeNull();
+      expect(Buffer.from(wrapped![1]!, 'base64').toString('utf8')).toBe(app);
     });
 
     it('ignores a forwarded IP and Authorization sent by the client', async () => {
