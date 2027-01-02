@@ -790,7 +790,7 @@ const IntegrationsPanel: React.FC = () => {
 
       {/* Nearby BookDrop is the one integration that is on by default, and it
           listens on the local network, so it leads the panel (#6360). */}
-      {isTauriAppPlatform() && (
+      {isTauriAppPlatform() && !isAndroidLocalMode() && (
         <div className='w-full' data-setting-id='settings.integrations.localsend'>
           <SectionTitle className='mb-2'>{_('Local Network')}</SectionTitle>
           <div className='card eink-bordered border-base-200 bg-base-100 overflow-hidden border'>
