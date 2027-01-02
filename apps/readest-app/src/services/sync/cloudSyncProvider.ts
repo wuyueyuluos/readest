@@ -75,15 +75,9 @@ export const cloudProviderDisplayName = (kind: CloudSyncProviderKind): string =>
  */
 export const getEnabledFileSyncBackends = (
   _settings: SystemSettings | null | undefined,
-): FileSyncBackendKind[] => {\n  return [];\n  /*
-  const enabled: FileSyncBackendKind[] = [];
-  if (settings?.webdav?.enabled) enabled.push('webdav');
-  if (settings?.googleDrive?.enabled) enabled.push('gdrive');
-  if (settings?.s3?.enabled) enabled.push('s3');
-  if (settings?.onedrive?.enabled) enabled.push('onedrive');
-  if (settings?.icloud?.enabled) enabled.push('icloud');
-  if (settings?.dropbox?.enabled) enabled.push('dropbox');
-  return enabled;\n  */\n};\n\n/** Any third-party file-sync backend switched on. */
+): FileSyncBackendKind[] => [];
+ 
+/** Any third-party file-sync backend switched on. */
 export const hasAnyThirdPartyEnabled = (settings: SystemSettings | null | undefined): boolean =>
   getEnabledFileSyncBackends(settings).length > 0;
 
