@@ -42,7 +42,7 @@ describe('getFlowConnectors', () => {
   beforeEach(() => localStorage.clear());
 
   it('leaves out everything that is not set up', () => {
-    expect(getFlowConnectors(context()).filter((c) => c.id !== 'localsend')).toEqual([]);
+    expect(getFlowConnectors(context())).toEqual([]);
   });
 
   it('shows a two-way integration as both a source and a sink', () => {
