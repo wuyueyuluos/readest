@@ -50,8 +50,7 @@ jobs:
       fail-fast: false
       matrix:
         config:
-          # One APK per ABI group; `arch` names the APK and its updater key
-          # (android-<arch>, see src/helpers/updater.ts::getAndroidPlatformKey).
+          # Android APKs split by ABI for the updater.
           - os: ubuntu-latest
             release: android
             arch: arm64
@@ -67,32 +66,6 @@ jobs:
             arch: legacy
             rust_target: i686-linux-android,x86_64-linux-android
             android_args: '-t i686 -t x86_64'
-          - os: ubuntu-22.04
-            release: linux
-            arch: x86_64
-            rust_target: x86_64-unknown-linux-gnu
-          - os: ubuntu-22.04-arm
-            release: linux
-            arch: aarch64
-            rust_target: aarch64-unknown-linux-gnu
-          - os: macos-latest
-            release: macos
-            arch: aarch64
-            rust_target: x86_64-apple-darwin,aarch64-apple-darwin
-            # --config layers the iCloud overlay (Developer ID provisioning
-            # profile + entitlements) onto the direct-distribution build; see
-            # src-tauri/tauri.macos-nonestore.conf.json.
-            args: '--target universal-apple-darwin --config src-tauri/tauri.macos-nonestore.conf.json'
-          - os: windows-latest
-            release: windows
-            arch: x86_64
-            rust_target: x86_64-pc-windows-msvc
-            args: '--target x86_64-pc-windows-msvc --bundles nsis'
-          - os: windows-latest
-            release: windows
-            arch: aarch64
-            rust_target: aarch64-pc-windows-msvc
-            args: '--target aarch64-pc-windows-msvc --bundles nsis'
 
     runs-on: ${{ matrix.config.os }}
     # Backstop only — must stay ABOVE setup time + the per-step timeouts below,
@@ -600,77 +573,8 @@ jobs:
           rclone copy koplugin-out "r2:readest-releases/nightly/${version}/"
           echo "uploaded https://download.readest.com/nightly/${version}/Readest-${version}-1.koplugin.zip"
 
-  # Readest Lite for e-readers (beta), next to the other nightly artifacts on R2. NOT part of
-  # latest.json either: Lite has no updater, and a failure here doesn't hold the manifest back.
-  build-lite:
-    needs: compute-version
-    permissions:
-      contents: read
-    uses: ./.github/workflows/build-lite.yml
-    with:
-      version: ${{ needs.compute-version.outputs.nightly_version }}
-    secrets: inherit
-
-  upload-lite:
-    needs: [compute-version, build-lite]
-    # One device's build is published even if the other's failed.
-    if: ${{ !cancelled() }}
-    permissions:
-      contents: read
-      # For actions/attest-build-provenance, as in the build job.
-      id-token: write
-      attestations: write
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: readest-lite-*
-          path: lite-out
-          merge-multiple: true
-
-      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        with:
-          subject-path: |
-            lite-out/Readest_*
-            !lite-out/*.sig
-
-      - name: install rclone
-        run: sudo apt-get update && sudo apt-get install -y rclone
-
-      - name: configure rclone
-        run: |
-          mkdir -p ~/.config/rclone
-          cat > ~/.config/rclone/rclone.conf <<EOF
-          [r2]
-          type = s3
-          provider = Cloudflare
-          access_key_id = ${{ secrets.RELEASE_R2_ACCESS_KEY_ID }}
-          secret_access_key = ${{ secrets.RELEASE_R2_SECRET_ACCESS_KEY }}
-          endpoint = https://${{ secrets.RELEASE_R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
-          EOF
-
-      # Readest_<version>_beta-kobo.zip is platforms.kobo in latest.json.
-      - name: build manifest fragment
-        run: |
-          mkdir frag
-          for sig in lite-out/*.sig; do
-            file=$(basename "$sig" .sig)
-            key=${file#*_beta-}
-            jq -n --arg k "${key%%.*}" --arg sig "$(cat "$sig")" \
-              --arg url "https://download.readest.com/nightly/${{ needs.compute-version.outputs.nightly_version }}/$file" \
-              '{platforms: {($k): {signature: $sig, url: $url}}}' > "frag/lite-${key%%.*}.json"
-          done
-
-      - name: upload to R2
-        run: |
-          base="r2:readest-releases/nightly/${{ needs.compute-version.outputs.nightly_version }}"
-          rclone copy lite-out "$base/"
-          rclone copy frag "$base/manifest-fragments/"
-
   assemble-manifest:
-    # Waits for Lite, so that it is listed too, but goes ahead without it if it failed.
-    needs: [compute-version, build, upload-lite]
+    needs: [compute-version, build]
     if: ${{ always() && needs.build.result != 'cancelled' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
