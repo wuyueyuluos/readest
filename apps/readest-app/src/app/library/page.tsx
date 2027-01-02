@@ -1300,7 +1300,7 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
   // transfer store instead of through this hook. Bookshelf reads them straight
   // from the store via `selectActiveBookDownloadProgress` and merges them with
   // this state, so `booksTransferProgress` keeps a single writer.
-  const { handleBookUpload, handleBookDownload } = useBookTransferActions(
+  const { handleBookDownload } = useBookTransferActions(
     envConfig,
     appService,
     updateBook,
@@ -2127,7 +2127,6 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
     onTogglePin: canPinDetails ? handleToggleDetailsPin : undefined,
     // Pinned with none picked, the shelf's first book is shown: editing it picks it.
     onEditMetadata: setShowDetailsBook,
-    handleBookUpload,
     handleBookDownload,
     handleBookDelete: handleBookDelete('both'),
     handleBookDeleteLocalCopy: handleBookDelete('local'),
@@ -2291,7 +2290,6 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
                   onScrollerRef={setScroller}
                   handleImportBooks={setImportMenuAnchor}
                   onMergeBooks={handleMergeBooks}
-                  handleBookUpload={handleBookUpload}
                   handleBookDownload={handleBookDownload}
                   handleBookDelete={handleBookDelete('both')}
                   handleBookPurge={handleBookDelete('purge')}
