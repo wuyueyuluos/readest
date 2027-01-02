@@ -8,8 +8,6 @@ import { IconContext } from 'react-icons';
 import { AuthProvider } from '@/context/AuthContext';
 import { AppShellVisibleContext } from '@/context/AppShellContext';
 import { useEnv } from '@/context/EnvContext';
-import WindowResizeHandles from '@/components/WindowResizeHandles';
-import WindowOutline from '@/components/WindowOutline';
 import { CSPostHogProvider, initPostHog } from '@/context/PHContext';
 import { initSystemThemeListener, loadDataTheme } from '@/store/themeStore';
 import { useSettingsStore } from '@/store/settingsStore';
@@ -17,12 +15,10 @@ import { useCustomTextureStore } from '@/store/customTextureStore';
 import { useSafeAreaInsets } from '@/hooks/useSafeAreaInsets';
 import { useFontFolders } from '@/hooks/useFontFolders';
 import { useSettingsSync } from '@/hooks/useSettingsSync';
-import { useSystemSelectionMenu } from '@/hooks/useSystemSelectionMenu';
-import { useTrayMenuLabels } from '@/hooks/useTrayMenuLabels';
 import { useDefaultIconSize } from '@/hooks/useResponsiveSize';
 import { useBackgroundTexture } from '@/hooks/useBackgroundTexture';
 import { useEinkMode } from '@/hooks/useEinkMode';
-import { getLocale, getOSPlatform } from '@/utils/misc';
+import { getLocale } from '@/utils/misc';
 import { getDirFromLanguage } from '@/utils/rtl';
 import { getAndroidPatchedViewportContent } from '@/utils/viewport';
 import {
@@ -47,9 +43,6 @@ import TelemetryConsentDialog from '@/components/TelemetryConsentDialog';
 import { useAppLockStore } from '@/store/appLockStore';
 
 const OnScreenKeyboard = dynamic(() => import('@/components/OnScreenKeyboard'), { ssr: false });
-const OPDSBackgroundRefresh = dynamic(() => import('@/components/OPDSBackgroundRefresh'), {
-  ssr: false,
-});
 
 // One-time, on first launch after this feature ships, decide how to handle
 // PostHog telemetry for the current install:
@@ -131,8 +124,6 @@ const Providers = ({ children }: { children: React.ReactNode }) => {
   useSafeAreaInsets(); // Initialize safe area insets
   useSettingsSync(); // Adopt global settings broadcast by other windows (#4580)
   useFontFolders(); // List the fonts of the shared folders (#7461)
-  useSystemSelectionMenu(); // Let iOS copy selected app text (#8045)
-  useTrayMenuLabels(); // Translate the Windows tray menu (#8727)
 
   useEffect(() => {
     const handlerLanguageChanged = (lng: string) => {
@@ -156,24 +147,6 @@ const Providers = ({ children }: { children: React.ReactNode }) => {
     loadDataTheme();
     if (appService) {
       initSystemThemeListener(appService);
-      // Windows: the main window is created hidden and only mapped once the
-      // themed page is painted (the shell listens for this event) — see
-      // lib.rs. Other platforms ignore it.
-      import('@tauri-apps/api/event')
-        .then(({ emit }) => {
-          // Emit only after the themed frame has actually been painted
-          // (two rAFs = one full render). Hidden windows never fire rAF,
-          // so race a short fallback timer — beyond it, the page is
-          // painted anyway and emitting immediately is the pre-existing
-          // verified behavior.
-          const painted = new Promise<void>((resolve) => {
-            requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-          });
-          Promise.race([painted, new Promise<void>((r) => setTimeout(r, 100))]).then(() =>
-            emit('window-themed').catch(() => {}),
-          );
-        })
-        .catch(() => {});
       const hadSettingsFilePromise = appService.exists(SETTINGS_FILENAME, 'Settings');
       appService.loadSettings().then(async (settings) => {
         const globalViewSettings = settings.globalViewSettings;
@@ -223,15 +196,6 @@ const Providers = ({ children }: { children: React.ReactNode }) => {
     if (updated) meta.content = updated;
   }, []);
 
-  // Draw 😭 and other default-emoji characters with the color emoji font on
-  // Linux, not with DejaVu Sans' black-and-white glyphs (#8690); see
-  // getFontStyles in utils/style for why it's Linux only.
-  useEffect(() => {
-    if (getOSPlatform() === 'linux') {
-      document.documentElement.style.setProperty('font-variant-emoji', 'unicode');
-    }
-  }, []);
-
   // Make sure appService is available in all children components
   if (!appService) return;
 
@@ -257,7 +221,6 @@ const Providers = ({ children }: { children: React.ReactNode }) => {
                     {children}
                     <CommandPalette />
                     <AtmosphereOverlay />
-                    <WindowResizeHandles />
                   </AppShellVisibleContext.Provider>
                 </div>
                 <AppLockDialog />
@@ -266,9 +229,7 @@ const Providers = ({ children }: { children: React.ReactNode }) => {
                   onClose={() => setShowTelemetryConsent(false)}
                 />
                 {showAppLockScreen && <AppLockScreen />}
-                <WindowOutline />
                 {!appService.hasKeyboard && <OnScreenKeyboard />}
-                {appService.isIOSApp && <OPDSBackgroundRefresh />}
               </CommandPaletteProvider>
             </DropdownProvider>
         </IconContext.Provider>
