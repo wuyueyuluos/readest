@@ -372,9 +372,7 @@ export const useCustomDictionaryStore = create<DictionaryStoreState>((set, get) 
     set((state) => ({
       settings: {
         ...state.settings,
-        webSearches: (state.settings.webSearches ?? []).map((t) =>
-          t.id === id ? { ...t, deletedAt: Date.now() } : t,
-        ),
+        webSearches: (state.settings.webSearches ?? []).filter((t) => t.id !== id),
         providerOrder: state.settings.providerOrder.filter((p) => p !== id),
         providerEnabled: Object.fromEntries(
           Object.entries(state.settings.providerEnabled).filter(([k]) => k !== id),
