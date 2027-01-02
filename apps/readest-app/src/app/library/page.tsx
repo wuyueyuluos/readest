@@ -114,7 +114,6 @@ import { AboutWindow } from '@/components/AboutWindow';
 import ReadingStatsDialog from '@/components/stats/ReadingStatsDialog';
 import { VocabularyDialog } from '@/components/vocabulary/VocabularyDialog';
 import { KeyboardShortcutsHelp } from '@/components/KeyboardShortcutsHelp';
-import LocalSendManager from '@/components/localsend/LocalSendManager';
 import ComicPreview from './components/ComicPreview';
 import { useOpenBook } from './hooks/useOpenBook';
 import ComicFolder from './components/ComicFolder';
