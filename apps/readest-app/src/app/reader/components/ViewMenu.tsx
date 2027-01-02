@@ -1,12 +1,11 @@
 import clsx from 'clsx';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { BiMoon, BiSun } from 'react-icons/bi';
 import { PiGear, PiChartBar, PiCardsThree } from 'react-icons/pi';
 import { TbSunMoon } from 'react-icons/tb';
-import { MdZoomOut, MdZoomIn, MdCheck, MdInfoOutline, MdOutlineSensors } from 'react-icons/md';
+import { MdZoomOut, MdZoomIn, MdCheck, MdOutlineSensors } from 'react-icons/md';
 import { MdRemove, MdAdd, MdContrast } from 'react-icons/md';
-import { MdSync, MdSyncProblem, MdCrop } from 'react-icons/md';
+import { MdCrop } from 'react-icons/md';
 import { IoMdExpand } from 'react-icons/io';
 import { IoShareOutline } from 'react-icons/io5';
 import { setReadingStatsDialogVisible } from '@/components/stats/ReadingStatsDialog';
@@ -29,9 +28,7 @@ import { useReaderStore } from '@/store/readerStore';
 import { useBookConfig, useBookData } from '@/store/bookDataStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useTranslation } from '@/hooks/useTranslation';
-import { useCloudSyncStatus } from '@/hooks/useCloudSyncStatus';
 import { getStyles } from '@/utils/style';
-import { navigateToLogin } from '@/utils/nav';
 import { getScrollGapAttr } from '@/utils/webtoon';
 import { applyPageTurnAttributes } from '@/app/reader/hooks/useCapturedTurn';
 import { eventDispatcher } from '@/utils/event';
@@ -55,7 +52,6 @@ const ViewMenu: React.FC<ViewMenuProps> = ({
   onShowMetaHashDialog,
 }) => {
   const _ = useTranslation();
-  const router = useRouter();
   const { envConfig, appService } = useEnv();
   const { setSettingsDialogOpen, setSettingsDialogBookKey } = useSettingsStore();
   const { getView, getViewSettings, getViewState, getProgress, setViewSettings, recreateViewer } =
@@ -165,56 +161,6 @@ const ViewMenu: React.FC<ViewMenuProps> = ({
   const handleFullScreen = () => {
     toggleFullScreen(appService);
     setIsDropdownOpen?.(false);
-  };
-
-  // Readest Cloud's own stamps for THIS book. The per-book values are more
-  // precise than the library-wide cursors the Settings menu uses, so the reader
-  // feeds them in rather than letting the hook guess.
-  const nativeLastSyncTime = Math.max(
-    config?.lastSyncedAtConfig || 0,
-    config?.lastSyncedAtNotes || 0,
-    config?.lastPushedAtConfig || 0,
-    config?.lastPushedAtNotes || 0,
-  );
-  // Every provider the user actually selected, not just Readest Cloud (#5910).
-  const syncStatus = useCloudSyncStatus(nativeLastSyncTime, bookKey);
-  // Its row is often the widest and can wrap, so the menu would shrink at "Syncing…": the row
-  // keeps the largest size it has had, up to what a menu on this screen has room for.
-  const syncRowRef = useRef<HTMLDivElement>(null);
-  const [syncRowSize, setSyncRowSize] = useState<React.CSSProperties>();
-  useLayoutEffect(() => {
-    const { offsetWidth, offsetHeight } = syncRowRef.current!;
-    setSyncRowSize({ minWidth: `min(${offsetWidth}px, 100vw - 52px)`, minHeight: offsetHeight });
-  }, [syncStatus.label]);
-
-  const handleSync = () => {
-    // Only Readest Cloud needs an account. With a third-party backend
-    // configured the row must sync, not bounce the user to a login they do not
-    // need (#5910).
-    if (syncStatus.needsSignIn) {
-      navigateToLogin(router);
-      setIsDropdownOpen?.(false);
-      return;
-    }
-    // One tap, every provider the user selected. Before #5910 this dispatched
-    // `sync-book-progress` alone, which only useProgressSync (Readest Cloud)
-    // and useHardcoverSync listen for — so for a third-party-only user the row
-    // did nothing at all.
-    eventDispatcher.dispatch('sync-book-progress', { bookKey });
-    eventDispatcher.dispatch('sync-book-notes', { bookKey });
-    eventDispatcher.dispatch('flush-notion-sync', { bookKey });
-    eventDispatcher.dispatch('flush-obsidian-sync', { bookKey });
-    eventDispatcher.dispatch('push-file-sync', { bookKey });
-    eventDispatcher.dispatch('pull-file-sync', { bookKey });
-    eventDispatcher.dispatch('flush-kosync', { bookKey });
-    // A tap is a manual sync, so Hardcover pushes even with its Auto Sync off.
-    if (syncStatus.providers.some((p) => p.kind === 'hardcover')) {
-      eventDispatcher.dispatch('hardcover-push-progress', { bookKey, silent: true });
-      eventDispatcher.dispatch('hardcover-push-notes', { bookKey, silent: true });
-    }
-    // BookOrbit may be in manual mode (#6029), where nothing is ever pending
-    // and the flush above does nothing, so ask it for a real push.
-    eventDispatcher.dispatch('push-kosync', { bookKey, provider: 'bookorbit' });
   };
 
   const handleStartRSVP = () => {
@@ -696,41 +642,6 @@ const ViewMenu: React.FC<ViewMenuProps> = ({
       )}
 
       <hr aria-hidden='true' className='border-base-300 my-1' />
-
-      <div ref={syncRowRef} style={syncRowSize}>
-        <MenuItem
-          label={syncStatus.label}
-          description={
-            // Which provider the status belongs to. Only worth saying when a
-            // third-party backend is in play — with Readest Cloud alone the row
-            // means what it always meant.
-            syncStatus.providers.length > 1
-              ? // Several names in full would overrun the row; show a count.
-                // `count` (not a plain var) so i18next applies each locale's
-                // plural rule.
-                _('Synced via {{count}} providers', { count: syncStatus.providers.length })
-              : syncStatus.providers[0] && syncStatus.providers[0].kind !== 'readest'
-                ? _('Synced via {{provider}}', { provider: syncStatus.providers[0].name })
-                : undefined
-          }
-          Icon={syncStatus.needsSignIn || syncStatus.failed ? MdSyncProblem : MdSync}
-          iconClassName={syncStatus.syncing ? 'animate-reverse-spin' : ''}
-          onClick={handleSync}
-          siblings={
-            <button
-              aria-label={_('Sync Info')}
-              title={_('Sync Info')}
-              className='hover:bg-base-300 text-base-content/70 mx-1 rounded-md px-2'
-              onClick={() => {
-                setIsDropdownOpen?.(false);
-                onShowMetaHashDialog?.();
-              }}
-            >
-              <MdInfoOutline size={16} />
-            </button>
-          }
-        />
-      </div>
 
       <hr aria-hidden='true' className='border-base-300 my-1' />
 
