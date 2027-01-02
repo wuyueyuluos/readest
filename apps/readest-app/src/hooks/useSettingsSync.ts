@@ -10,7 +10,6 @@ import { useCustomTTSStore } from '@/store/customTTSStore';
 import { useReaderStore } from '@/store/readerStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { STORED_THEME_KEYS, useThemeStore } from '@/store/themeStore';
-import { resetFileSyncProviderCache } from '@/services/sync/file/providerRegistry';
 import { saveViewSettings } from '@/helpers/settings';
 import { useEinkMode } from '@/hooks/useEinkMode';
 import type { SystemSettings } from '@/types/settings';
