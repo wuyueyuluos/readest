@@ -39,14 +39,8 @@ test('a save in one web tab reaches the other tabs, not its own', async () => {
   await delivery();
   expect(second.received).toHaveBeenCalledTimes(1);
   expect(first.received).not.toHaveBeenCalled();
-  // like the desktop event, it names no setting
-  expect(second.received.mock.calls[0]![0].cloudSyncProviders).toBeUndefined();
-
-  await first.save(settings, { includeCloudSyncProviders: true });
-  await delivery();
-  const payload = second.received.mock.calls[1]![0];
-  expect(payload.cloudSyncProviders.webdav.enabled).toBe(true);
-  expect(JSON.stringify(payload)).not.toContain('secret');
+  // The broadcast is a notification only; settings and credentials stay on disk.
+  expect(second.received.mock.calls[0]![0]).toEqual({ sourceLabel: undefined });
 });
 
 test('a closed page stops listening', async () => {
