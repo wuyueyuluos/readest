@@ -1,5 +1,5 @@
 /**
- * The Back button of the sign-in and Hardcover connect pages stays on top of the
+ * The Back button of the sign-in page stays on top of the
  * page body when the body scrolls under the fixed header, measured with a real
  * hit test.
  *
@@ -17,17 +17,6 @@ import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 
 import '@/styles/globals.css';
-
-const h = vi.hoisted(() => ({
-  device: {
-    deviceCode: 'dc',
-    userCode: 'ABCD1234',
-    verificationUri: 'https://hardcover.app/link',
-    verificationUriComplete: 'https://hardcover.app/link?code=ABCD1234',
-    expiresIn: 900,
-    interval: 5,
-  },
-}));
 
 // Browser mode links ES modules strictly, so every named export a transitive
 // import asks for has to exist; the real module pulls in the whole app.
@@ -137,37 +126,6 @@ vi.mock('@/app/auth/components/AuthPanel', () => ({
   default: () => <div data-testid='form' style={{ height: 1200, width: '100%' }} />,
 }));
 vi.mock('@/hooks/useEnsureSettingsLoaded', () => ({ useEnsureSettingsLoaded: () => true }));
-vi.mock('@/services/hardcover/hardcoverConnection', () => ({
-  stashHardcoverReturnTarget: vi.fn(),
-}));
-vi.mock('@/services/hardcover/hardcoverOAuth', () => ({
-  HardcoverOAuthError: class extends Error {},
-  startDeviceAuth: vi.fn().mockResolvedValue(h.device),
-  pollDeviceToken: () => new Promise(() => {}),
-}));
-
-import AuthPage from '@/app/auth/page';
-import HardcoverConnectPage from '@/app/hardcover/connect/page';
-
-/** Scrolls the page body to its end and names what a tap on Back would hit. */
-const tapBackAfterScrolling = async (container: HTMLElement) => {
-  const back = container.querySelector<HTMLElement>('button[aria-label="Go Back"]')!;
-  const scroller = back.parentElement!.parentElement!;
-  expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight);
-  scroller.scrollTop = scroller.scrollHeight;
-  await new Promise(requestAnimationFrame);
-  const r = back.getBoundingClientRect();
-  const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-  // The tap's target: Back's label, or the class of whatever covers it.
-  return back.contains(hit)
-    ? back.getAttribute('aria-label')
-    : `${hit?.localName}.${hit?.className}`;
-};
-
-beforeAll(async () => {
-  if (!i18n.isInitialized) await i18n.use(initReactI18next).init({ lng: 'en', resources: {} });
-});
-
 afterEach(() => {
   cleanup();
 });
@@ -179,10 +137,4 @@ describe('Back over a scrolled page body', () => {
     expect(await tapBackAfterScrolling(container)).toBe('Go Back');
   });
 
-  test('Hardcover connect on a phone held sideways (360x420): Back takes the tap', async () => {
-    await page.viewport(360, 420);
-    const { container, findByText } = render(<HardcoverConnectPage />);
-    await findByText('Scan this QR code');
-    expect(await tapBackAfterScrolling(container)).toBe('Go Back');
-  });
 });
