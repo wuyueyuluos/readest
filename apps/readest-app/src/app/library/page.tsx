@@ -61,7 +61,6 @@ import { useLibraryRefresh } from './hooks/useLibraryRefresh';
 import { useTheme } from '@/hooks/useTheme';
 import { useUICSS } from '@/hooks/useUICSS';
 import { useDemoBooks } from './hooks/useDemoBooks';
-import { useBookTransferActions } from './hooks/useBookTransferActions';
 import { useAbsOfflineDownload } from './hooks/useAbsOfflineDownload';
 import { useAutoImportFolders } from './hooks/useAutoImportFolders';
 import { isBookDetailsPinned, useCanPinBookDetails } from './hooks/useBookTap';
@@ -1300,12 +1299,6 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
   // transfer store instead of through this hook. Bookshelf reads them straight
   // from the store via `selectActiveBookDownloadProgress` and merges them with
   // this state, so `booksTransferProgress` keeps a single writer.
-  const { handleBookDownload } = useBookTransferActions(
-    envConfig,
-    appService,
-    updateBook,
-    setBooksTransferProgress,
-  );
 
   const [preview, setPreview] = useState<Book>();
   const { openBook } = useOpenBook({ setLoading, handleBookDownload });
@@ -2127,7 +2120,6 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
     onTogglePin: canPinDetails ? handleToggleDetailsPin : undefined,
     // Pinned with none picked, the shelf's first book is shown: editing it picks it.
     onEditMetadata: setShowDetailsBook,
-    handleBookDownload,
     handleBookDelete: handleBookDelete('both'),
     handleBookDeleteLocalCopy: handleBookDelete('local'),
     handleBookPurge: handleBookDelete('purge'),
@@ -2290,7 +2282,6 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
                   onScrollerRef={setScroller}
                   handleImportBooks={setImportMenuAnchor}
                   onMergeBooks={handleMergeBooks}
-                  handleBookDownload={handleBookDownload}
                   handleBookDelete={handleBookDelete('both')}
                   handleBookPurge={handleBookDelete('purge')}
                   handleBookDeleteLocalCopy={handleBookDelete('local')}
