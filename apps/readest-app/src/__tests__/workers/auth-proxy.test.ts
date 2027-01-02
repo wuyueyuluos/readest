@@ -1,7 +1,6 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import worker from '../../../workers/auth-proxy/src/index';
-import { describeUserAgent } from '@/utils/syncDevices';
 
 const SUPABASE_URL = 'https://project.supabase.co';
 const PROXY = 'https://auth-cf.readest.com';
@@ -87,7 +86,9 @@ describe('auth proxy worker', () => {
 
       const agent = forwarded().headers.get('user-agent');
       expect(agent).not.toMatch(/Mozilla|AppleWebKit|Chrome|Safari/);
-      expect(describeUserAgent(agent)).toEqual({ client: 'Chrome', os: 'macOS' });
+      const wrapped = agent?.match(/^ReadestAuthProxy\/1 ([A-Za-z0-9+/]+={0,2})$/);
+      expect(wrapped).not.toBeNull();
+      expect(atob(wrapped![1]!)).toBe(chrome);
     });
 
     // Workers hands header values over as UTF-8 text, so a device model can
