@@ -51,7 +51,6 @@ vi.mock('@tauri-apps/api/window', async (importOriginal) => ({
 
 import { Navigation } from '@/app/opds/components/Navigation';
 import PlayerHeader from '@/app/player/components/PlayerHeader';
-import ProfileHeader from '@/app/user/components/Header';
 import WindowButtons from '@/components/WindowButtons';
 
 // The reader's and the library's headers have this height and padding.
@@ -67,7 +66,6 @@ const PlainHeader = ({ showMaximize = true }: { showMaximize?: boolean }) => {
 const noop = () => {};
 const HEADERS = {
   'reader and library': <PlainHeader />,
-  account: <ProfileHeader onGoBack={noop} title='Account' />,
   'audiobook player': <PlayerHeader title='Title' subtitle='Author' onGoBack={noop} />,
   OPDS: (
     <Navigation
