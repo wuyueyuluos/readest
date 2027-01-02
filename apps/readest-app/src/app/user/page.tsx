@@ -49,10 +49,6 @@ import PlansComparison from './components/PlansComparison';
 import PlansFaq from './components/PlansFaq';
 import AccountActions from './components/AccountActions';
 import StorageManager from './components/StorageManager';
-import SharedLinksSection from './components/SharedLinksSection';
-import { SyncPassphraseSection } from './components/SyncPassphraseSection';
-import { SyncDevicesSection } from './components/SyncDevicesSection';
-import { SyncCategoriesSection } from './components/SyncCategoriesSection';
 import Checkout from './components/Checkout';
 import GiftCardsSection, { GiftCardsView } from './components/gift/GiftCardsSection';
 
@@ -74,11 +70,7 @@ const ProfilePage = () => {
   const [loading, setLoading] = useState(false);
   const [showEmbeddedCheckout, setShowEmbeddedCheckout] = useState(false);
   const [showStorageManager, setShowStorageManager] = useState(false);
-  const [showSharedLinksManager, setShowSharedLinksManager] = useState(false);
   const searchParams = useSearchParams();
-  const [showSyncManager, setShowSyncManager] = useState(
-    () => searchParams?.get('section') === 'sync',
-  );
   // Read once: the code is taken out of the URL as soon as the page opens.
   const [giftCode] = useState(() => searchParams?.get('gift') || undefined);
   // A gift link opens redeeming; a returning gift checkout opens buying.
@@ -216,13 +208,6 @@ const ProfilePage = () => {
     } else if (showStorageManager) {
       setShowStorageManager(false);
       refresh();
-    } else if (showSharedLinksManager) {
-      setShowSharedLinksManager(false);
-    } else if (showSyncManager && searchParams?.get('section') !== 'sync') {
-      // Back returns to the account page only when Manage Sync was opened
-      // there. Opened at section=sync (the library's Sync Settings), Back
-      // leaves the page below.
-      setShowSyncManager(false);
     } else if (giftView) {
       setGiftView(null);
     } else {
@@ -399,12 +384,6 @@ const ProfilePage = () => {
     setShowStorageManager(true);
   };
 
-  const handleManageSharedLinks = () => {
-    setShowSharedLinksManager(true);
-  };
-  const handleManageSync = () => {
-    setShowSyncManager(true);
-  };
   const handleGiftCard = () => {
     setGiftView('give');
   };
@@ -487,8 +466,6 @@ const ProfilePage = () => {
                     />
 
                     {!showStorageManager &&
-                      !showSharedLinksManager &&
-                      !showSyncManager &&
                       !giftView && <UsageStats quotas={quotas} />}
                   </div>
                 )}
@@ -496,19 +473,6 @@ const ProfilePage = () => {
                 {showStorageManager ? (
                   <div className='flex flex-col gap-y-8 px-6'>
                     <StorageManager key={user.id} />
-                  </div>
-                ) : showSharedLinksManager ? (
-                  <div className='flex flex-col gap-y-8 px-6'>
-                    <SharedLinksSection />
-                  </div>
-                ) : showSyncManager ? (
-                  <div className='flex flex-col gap-y-8 px-6'>
-                    <SyncCategoriesSection
-                      userPlan={userProfilePlan}
-                      customizationPurchased={customizationPurchased}
-                    />
-                    <SyncPassphraseSection />
-                    <SyncDevicesSection />
                   </div>
                 ) : giftView ? (
                   // Without the account block above it, the buy page clears the
@@ -564,8 +528,6 @@ const ProfilePage = () => {
                         onRestorePurchase={handleIAPRestorePurchase}
                         onManageSubscription={handleManageSubscription}
                         onManageStorage={handleManageStorage}
-                        onManageSharedLinks={handleManageSharedLinks}
-                        onManageSync={handleManageSync}
                         onRedeemGiftCard={handleRedeemGiftCard}
                       />
                     </div>
