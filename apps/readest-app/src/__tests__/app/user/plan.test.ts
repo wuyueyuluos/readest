@@ -70,7 +70,7 @@ describe('getPlanDetails', () => {
     it('should include features array', () => {
       const result = getPlanDetails('free', []);
       expect(result.features.length).toBeGreaterThan(0);
-      const labels = result.features.map((f) => f.label);
+      const labels = result.features.map((f: QuotaFeature) => f.label);
       expect(labels).toContain('Cross-Platform Sync');
       expect(labels).toContain('AI Read Aloud');
     });
@@ -115,7 +115,7 @@ describe('getPlanDetails', () => {
 
     it('should include expected features', () => {
       const result = getPlanDetails('plus', []);
-      const labels = result.features.map((f) => f.label);
+      const labels = result.features.map((f: QuotaFeature) => f.label);
       expect(labels).toContain('Includes All Free Plan Benefits');
       expect(labels).toContain('Unlimited AI Read Aloud Hours');
       expect(labels).toContain('Priority Support');
@@ -159,7 +159,7 @@ describe('getPlanDetails', () => {
 
     it('should include expected features', () => {
       const result = getPlanDetails('pro', []);
-      const labels = result.features.map((f) => f.label);
+      const labels = result.features.map((f: QuotaFeature) => f.label);
       expect(labels).toContain('Includes All Plus Plan Benefits');
       expect(labels).toContain('Early Feature Access');
       expect(labels).toContain('Advanced AI Tools');
@@ -282,7 +282,7 @@ describe('getPlanDetails', () => {
 
     it('should include expected features', () => {
       const result = getPlanDetails('purchase', []);
-      const labels = result.features.map((f) => f.label);
+      const labels = result.features.map((f: QuotaFeature) => f.label);
       expect(labels).toContain('One-Time Payment');
       expect(labels).toContain('Expand Cloud Sync Storage');
     });
