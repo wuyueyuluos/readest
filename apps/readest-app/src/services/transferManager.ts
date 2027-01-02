@@ -184,7 +184,7 @@ class TransferManager {
     clearTimeout(this.waitingRetries.get(transferId));
     this.waitingRetries.delete(transferId);
 
-    useTransferStore.getState().setTransferStatus(transferId, 'cancelled', undefined, 'user');
+    useTransferStore.getState().setTransferStatus(transferId, 'cancelled');
     this.persistQueue();
   }
 
