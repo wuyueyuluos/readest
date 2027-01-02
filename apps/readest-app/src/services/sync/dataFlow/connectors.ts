@@ -14,7 +14,6 @@ import {
   HardcoverSyncMapStore,
   isHardcoverConnected,
 } from '@/services/hardcover';
-import { isLocalSendEnabled } from '@/services/localsend/devicePrefs';
 import { NeoDBClient } from '@/services/neodb';
 import { NotionClient } from '@/services/notion';
 import { checkCatalogFeed } from '@/services/opds/feedChecker';
@@ -32,7 +31,6 @@ import {
 import { KOSyncClient } from '@/services/sync/KOSyncClient';
 import { isSyncCategoryEnabled } from '@/services/sync/syncCategories';
 import { SyncClient } from '@/libs/sync';
-import { useLocalSendStore } from '@/store/localsendStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { fetchWithAuth } from '@/utils/fetch';
 import { stubTranslation as _ } from '@/utils/misc';
@@ -309,18 +307,6 @@ const contentConnectors = (ctx: ConnectorContext): FlowConnector[] => {
         await fetchWithAuth(`${getAPIBaseUrl()}/send/inbox`, { method: 'GET' });
         return { ok: true };
       },
-    });
-  }
-  if (isTauriAppPlatform() && isLocalSendEnabled()) {
-    connectors.push({
-      id: 'localsend',
-      title: _('Nearby BookDrop'),
-      sources: ['books'],
-      sinks: ['books'],
-      check: async () => ({
-        ok: !!useLocalSendStore.getState().status?.running,
-        message: useLocalSendStore.getState().status?.running ? undefined : _('Not running'),
-      }),
     });
   }
   return connectors;
