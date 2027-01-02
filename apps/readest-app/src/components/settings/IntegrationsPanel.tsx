@@ -237,8 +237,7 @@ const IntegrationsPanel: React.FC = () => {
       requestedSubPage === 'anilist' ||
       requestedSubPage === 'notion' ||
       requestedSubPage === 'opds' ||
-      requestedSubPage === 'audiobookshelf' ||
-      requestedSubPage === 'send'
+      requestedSubPage === 'audiobookshelf'
     ) {
       setSubPage(requestedSubPage);
     } else if (requestedSubPage === 'cloudsync') {
