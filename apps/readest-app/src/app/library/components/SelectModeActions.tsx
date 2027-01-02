@@ -7,7 +7,6 @@ import {
   MdInfoOutline,
   MdCheckCircleOutline,
   MdOutlineCloudDownload,
-  MdWifiTethering,
   MdLabelOutline,
   MdOutlineArchive,
   MdOutlineQueue,
@@ -44,11 +43,6 @@ interface SelectModeActionsProps {
   // button — the user's visual focus is on the cover they just tapped.
   // On iOS / Android the share sheet is modal and ignores position.
   onSend: () => void;
-  // Hidden unless the LocalSend integration is enabled on this device.
-  // Sends the selected books to a nearby LocalSend peer; unlike onSend it
-  // works on every Tauri platform (no OS share sheet involved).
-  sendNearbyEnabled?: boolean;
-  onSendNearby?: () => void;
   onPack?: () => void;
   onMerge?: () => void;
   // False unless the selection is two or more books, all of them EPUBs.
@@ -74,8 +68,6 @@ const SelectModeActions: React.FC<SelectModeActionsProps> = ({
   onDownload,
   onOfflineAudio,
   onSend,
-  sendNearbyEnabled = false,
-  onSendNearby,
   onPack,
   onMerge,
   canMerge = false,
@@ -205,18 +197,6 @@ const SelectModeActions: React.FC<SelectModeActionsProps> = ({
           >
             <IoShareSocialOutline />
             <div>{_('Send')}</div>
-          </button>
-        )}
-        {sendNearbyEnabled && (
-          <button
-            onClick={onSendNearby}
-            className={clsx(
-              'flex flex-col items-center justify-center gap-1',
-              (!hasSelection || !hasValidBooks) && 'btn-disabled opacity-50',
-            )}
-          >
-            <MdWifiTethering />
-            <div>{_('Nearby')}</div>
           </button>
         )}
         {onPack && (
