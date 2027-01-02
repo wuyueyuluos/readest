@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import React, { useEffect, useState } from 'react';
 import { MdChevronRight } from 'react-icons/md';
-import { PiPlugsConnected, PiSparkle } from 'react-icons/pi';
+import { PiSparkle } from 'react-icons/pi';
 import {
   RiBookOpenLine,
   RiPlanetLine,
@@ -14,8 +14,6 @@ import {
   RiFileList3Line,
   RiMarkdownLine,
   RiDiscordLine,
-  RiSendPlaneLine,
-  RiWifiLine,
   RiCloudLine,
   RiCloudFill,
   RiDatabase2Line,
@@ -37,23 +35,16 @@ import { useSettingsStore } from '@/store/settingsStore';
 import { useCustomOPDSStore } from '@/store/customOPDSStore';
 import { useABSServerStore } from '@/store/absServerStore';
 import { useFileSyncStore } from '@/store/fileSyncStore';
-import { useLocalSendStore } from '@/store/localsendStore';
 import { CatalogManager } from '@/app/opds/components/CatalogManager';
 import { saveSysSettings } from '@/helpers/settings';
 import { isCloudSyncAllowed } from '@/utils/access';
-import { isAndroidLocalMode, isTauriAppPlatform, isWebAppPlatform } from '@/services/environment';
+import { isTauriAppPlatform, isWebAppPlatform } from '@/services/environment';
 import { canSignInToAniList } from '@/services/anilist/anilistOAuth';
 import { grimmoryConnection } from '@/services/grimmory/GrimmoryClient';
-import {
-  getLocalSendAlias,
-  isLocalSendEnabled,
-  setLocalSendEnabled,
-} from '@/services/localsend/devicePrefs';
 import { getGoogleWebClientId } from '@/services/sync/providers/gdrive/buildGoogleDriveProvider';
 import { getMicrosoftClientId } from '@/services/sync/providers/onedrive/buildOneDriveProvider';
 import { isICloudSupportedPlatform } from '@/services/sync/providers/icloud/buildICloudProvider';
 import { getICloudContainerStatus } from '@/utils/bridge';
-import { navigateToLogin, navigateToProfile } from '@/utils/nav';
 import { eventDispatcher } from '@/utils/event';
 import ABSForm from './integrations/ABSForm';
 import BookOrbitForm from './integrations/BookOrbitForm';
@@ -66,9 +57,6 @@ import NeoDBForm from './integrations/NeoDBForm';
 import AniListForm from './integrations/AniListForm';
 import NotionForm from './integrations/NotionForm';
 import ObsidianForm from './integrations/ObsidianForm';
-import SendToReadestForm from './integrations/SendToReadestForm';
-import LocalSendForm from './integrations/LocalSendForm';
-import MCPForm from './integrations/MCPForm';
 import WebDAVForm from './integrations/WebDAVForm';
 import GoogleDriveForm from './integrations/GoogleDriveForm';
 import OneDriveForm from './integrations/OneDriveForm';
@@ -109,7 +97,6 @@ type SubPage =
   | 'onedrive'
   | 'icloud'
   | 'dropbox'
-  | 'readest-cloud'
   | 'readwise'
   | 'hardcover'
   | 'pagebound'
@@ -119,10 +106,7 @@ type SubPage =
   | 'obsidian'
   | 'opds'
   | 'audiobookshelf'
-  | 'send'
-  | 'localsend'
   | 'ai-services'
-  | 'mcp'
   | 'data-flow'
   | null;
 
@@ -140,25 +124,12 @@ type SubPage =
  */
 const IntegrationsPanel: React.FC = () => {
   const _ = useTranslation();
-  const router = useAppRouter();
   const { envConfig, appService } = useEnv();
-  const { user } = useAuth();
   const { settings, requestedSubPage, setRequestedSubPage } = useSettingsStore();
   const opdsCatalogs = useCustomOPDSStore((s) => s.catalogs);
   const opdsCount = opdsCatalogs.filter((c) => !c.deletedAt).length;
   const absServers = useABSServerStore((s) => s.servers);
   const absCount = absServers.filter((s) => !s.deletedAt).length;
-  // The device name Nearby BookDrop announces once its service is running,
-  // so the integrations row can show it in place of a bare "On".
-  const localSendAlias = useLocalSendStore((s) => s.status?.alias);
-  // Toggled inline here or on the BookDrop sub-page; both announce the change
-  // with `localsend-prefs-changed`, which also starts/stops the service.
-  const [localSendEnabled, setLocalSendEnabledState] = useState(isLocalSendEnabled);
-  useEffect(() => {
-    const onPrefsChanged = () => setLocalSendEnabledState(isLocalSendEnabled());
-    eventDispatcher.on('localsend-prefs-changed', onPrefsChanged);
-    return () => eventDispatcher.off('localsend-prefs-changed', onPrefsChanged);
-  }, []);
   // Surface a library-wide WebDAV sync that's mid-flight in the row's
   // status line. Keeps the user from feeling like the run was lost
   // when they back out of the WebDAV sub-page or close the dialog.
@@ -226,9 +197,6 @@ const IntegrationsPanel: React.FC = () => {
   const toggleDiscordPresence = () => {
     const discordRichPresenceEnabled = !settings.discordRichPresenceEnabled;
     saveSysSettings(envConfig, 'discordRichPresenceEnabled', discordRichPresenceEnabled);
-    if (discordRichPresenceEnabled && !user) {
-      navigateToLogin(router);
-    }
   };
 
   // Deep-link consumption: when a caller (e.g. OPDS browser close handler)
@@ -293,13 +261,6 @@ const IntegrationsPanel: React.FC = () => {
     );
   if (subPage === 'ai-services')
     return <AIServices parentLabel={_('Integrations')} onBack={() => setSubPage(null)} />;
-  if (subPage === 'mcp') return <MCPForm onBack={() => setSubPage(null)} />;
-  if (subPage === 'localsend')
-    return (
-      <div className='my-4 w-full'>
-        <LocalSendForm onBack={() => setSubPage(null)} />
-      </div>
-    );
   if (subPage === 'bookorbit')
     return (
       <div className='my-4 w-full'>
@@ -752,16 +713,6 @@ const IntegrationsPanel: React.FC = () => {
   const absStatus = absCount > 0 ? _('{{count}} server', { count: absCount }) : _('No servers');
   // Enabled rows show the announced device name (falling back to the stored
   // custom alias, then a bare "On" until the service reports its alias).
-  const localSendName = localSendAlias || getLocalSendAlias();
-  const localSendStatus = !localSendEnabled
-    ? _('Off')
-    : localSendName
-      ? _('Visible as {{name}}', { name: localSendName })
-      : _('On');
-  const toggleLocalSend = (next: boolean) => {
-    setLocalSendEnabled(next);
-    eventDispatcher.dispatch('localsend-prefs-changed', {});
-  };
 
   return (
     <div className='my-4 w-full space-y-6'>
@@ -787,26 +738,6 @@ const IntegrationsPanel: React.FC = () => {
           {_('Connect Readest to external services for sync, highlights, and catalogs.')}
         </p>
       </div>
-
-      {/* Nearby BookDrop is the one integration that is on by default, and it
-          listens on the local network, so it leads the panel (#6360). */}
-      {isTauriAppPlatform() && !isAndroidLocalMode() && (
-        <div className='w-full' data-setting-id='settings.integrations.localsend'>
-          <SectionTitle className='mb-2'>{_('Local Network')}</SectionTitle>
-          <div className='card eink-bordered border-base-200 bg-base-100 overflow-hidden border'>
-            <CloudProviderRow
-              icon={RiWifiLine}
-              title={_('Nearby BookDrop')}
-              status={localSendStatus}
-              checked={localSendEnabled}
-              canToggle
-              onToggle={toggleLocalSend}
-              onOpen={() => setSubPage('localsend')}
-              toggleLabel={_('Enable Nearby BookDrop')}
-            />
-          </div>
-        </div>
-      )}
 
       <div className='w-full' data-setting-id='settings.integrations.sync'>
         <SectionTitle className='mb-2'>{_('Reading Sync')}</SectionTitle>
@@ -892,18 +823,6 @@ const IntegrationsPanel: React.FC = () => {
             role='group'
             aria-label={_('Cloud sync providers')}
           >
-            {!isAndroidLocalMode() && (
-              <CloudProviderRow
-                icon={RiCloudFill}
-                title={_('Readest Cloud')}
-                status={readestStatus}
-                checked={!!user && readestEnabled}
-                canToggle={!!user}
-                onToggle={(next) => toggleCloudProvider('readest', next)}
-                onOpen={() => (user ? setSubPage('readest-cloud') : navigateToLogin(router))}
-                toggleLabel={_('Sync with Readest Cloud')}
-              />
-            )}
             {/* Third-party providers are premium: every row carries the tier
                 badge; on a free plan the checkbox is disabled and opening a
                 row routes to the upgrade page instead of the config sub-page. */}
@@ -1049,29 +968,12 @@ const IntegrationsPanel: React.FC = () => {
               status={absStatus}
               onClick={() => setSubPage('audiobookshelf')}
             />
-            {!isAndroidLocalMode() && (
-              <IntegrationRow
-                icon={RiSendPlaneLine}
-                title={_('Send to Readest')}
-                status={_('Email books to your library')}
-                onClick={() => setSubPage('send')}
-              />
-            )}
           </div>
         </div>
       </div>
 
       <BoxedList title={_('AI')} data-setting-id='settings.integrations.aiServices'>
         <AIServicesRow icon={PiSparkle} onOpen={() => setSubPage('ai-services')} />
-        {!isAndroidLocalMode() && (
-          <NavigationRow
-            icon={PiPlugsConnected}
-            title={_('MCP Server')}
-            status={_('Let AI apps read your library, highlights and notes')}
-            data-setting-id='settings.integrations.mcp'
-            onClick={() => setSubPage('mcp')}
-          />
-        )}
       </BoxedList>
 
       {appService?.isDesktopApp && (
