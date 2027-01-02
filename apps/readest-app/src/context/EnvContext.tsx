@@ -4,8 +4,6 @@ import React, { createContext, useContext, useState, useMemo, ReactNode } from '
 import { EnvConfigType } from '../services/environment';
 import { AppService } from '@/types/system';
 import env from '../services/environment';
-import { bootstrapReplicaAdapters } from '@/services/sync/replicaBootstrap';
-import { enableReplicaAutoPersist } from '@/services/sync/replicaPersist';
 
 interface EnvContextType {
   envConfig: EnvConfigType;
@@ -19,8 +17,6 @@ export const EnvProvider = ({ children }: { children: ReactNode }) => {
   const [appService, setAppService] = useState<AppService | null>(null);
 
   React.useEffect(() => {
-    bootstrapReplicaAdapters();
-    enableReplicaAutoPersist(envConfig);
     envConfig.getAppService().then(setAppService)
       // Every page gates its render on a non-null `appService`, so an
       // unhandled rejection here is invisible: no error, no UI, just a blank
