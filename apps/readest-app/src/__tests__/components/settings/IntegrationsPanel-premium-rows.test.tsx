@@ -9,11 +9,13 @@ import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
  * still gets the plans page.
  */
 
+const push = vi.fn();
 const auth = vi.hoisted(() => ({
   user: null as { id: string } | null,
   token: null as string | null,
 }));
 
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 // One object for every render, as in the app: the panel's loads run when it changes.
 vi.mock('@/context/EnvContext', () => {
   const env = { envConfig: {}, appService: { isDesktopApp: true, isMacOSApp: true } };
@@ -25,6 +27,9 @@ vi.mock('@/context/AuthContext', () => ({
 vi.mock('@/hooks/useTranslation', () => ({
   useTranslation: () => (s: string, o?: Record<string, unknown>) =>
     s.replace(/\{\{(\w+)\}\}/g, (_m, k) => String(o?.[k] ?? '')),
+}));
+vi.mock('@/hooks/useQuotaStats', () => ({
+  useQuotaStats: () => ({ userProfilePlan: 'free', customizationPurchased: false }),
 }));
 vi.mock('@/store/settingsStore', () => {
   const store = () => ({
@@ -44,6 +49,13 @@ vi.mock('@/app/opds/components/CatalogManager', () => ({ CatalogManager: () => n
 
 import { useCustomTranslatorStore } from '@/store/customTranslatorStore';
 import IntegrationsPanel from '@/components/settings/IntegrationsPanel';
+
+afterEach(() => {
+  cleanup();
+  push.mockClear();
+  auth.user = null;
+  auth.token = null;
+});
 
 // Readest Cloud's AI and the reader's own services, which are premium as custom translators are.
 describe('IntegrationsPanel AI Services', () => {
