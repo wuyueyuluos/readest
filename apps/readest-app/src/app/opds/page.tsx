@@ -74,6 +74,11 @@ import {
 import { buildPseStreamFileName } from '@/services/opds/pseStream';
 import { md5 } from '@/utils/md5';
 import { makeOpdsAudioFilePath, opdsAudioIdentity } from '@/services/opds/audiobook';
+import {
+  makeBookOrbitAudioFilePath,
+  matchBookOrbitAudiobook,
+} from '@/services/bookorbit/audiobookId';
+import { autoPairBookOrbitFromOPDS } from '@/services/bookorbit/autoPair';
 import { pickAudioLinks } from '@/services/opds/audiobook';
 import type { OpdsAudioTrackLink } from '@/services/opds/audiobook';
 import type { Book } from '@/types/book';
@@ -794,6 +799,18 @@ export default function BrowserPage() {
                 console.warn('OPDS: failed to apply the feed cover:', coverError);
               }
             }
+            // A BookOrbit entry that offers both formats is one book: importing
+            // the ebook is enough to know what the narration is, so pair them
+            // outright rather than sending the user to the wizard (#6224).
+            // Awaited: "Open & Read" appears when this returns, and a reader
+            // opened before the pairing is saved writes its config back
+            // without it (#8684).
+            if (book && downloadPublication) {
+              const audioHrefs = pickAudioLinks(downloadPublication.links ?? [])
+                .map((link) => resolveURL(link.href ?? '', state.baseURL))
+                .filter(Boolean);
+              await autoPairBookOrbitFromOPDS(book, audioHrefs, appService, settings);
+            }
             if (book && catalogSourceId) {
               try {
                 await upsertOPDSSourceMapping(appService, {
@@ -836,6 +853,7 @@ export default function BrowserPage() {
       catalogSourceId,
       publication,
       getDownloadCredentials,
+      settings.bookorbit,
     ],
   );
 
@@ -895,15 +913,28 @@ export default function BrowserPage() {
           ...track,
           href: resolveURL(track.href, state.baseURL),
         }));
-        const filePath = makeOpdsAudioFilePath({ catalogId, title, author, tracks: resolved });
+        // When the catalog being browsed IS the BookOrbit configured for sync,
+        // its audiobook API serves the same book with chapters, byte ranges and
+        // a shared listening position — none of which OPDS can express (#6224).
+        const native = matchBookOrbitAudiobook(
+          resolved.map((track) => track.href),
+          settings.bookorbit ?? { serverUrl: '', password: '' },
+        );
+        const filePath = native
+          ? makeBookOrbitAudioFilePath(native.bookId)
+          : makeOpdsAudioFilePath({ catalogId, title, author, tracks: resolved });
         const { library, setLibrary } = useLibraryStore.getState();
-        const hash = md5(opdsAudioIdentity(catalogId, resolved));
+        // Hashed over the book's identity, not the whole filePath: that string
+        // also carries the title and author, so a catalog correcting either one
+        // would hash to a new row and strand the listening progress on the old
+        // one. The BookOrbit path is already just `bookorbit://<id>`.
+        const hash = md5(native ? filePath : opdsAudioIdentity(catalogId, resolved));
         const now = Date.now();
         const existing = library.find((b) => b.hash === hash);
         if (!existing) {
           const stub: Book = {
             hash,
-            format: 'OPDSAUDIO',
+            format: native ? 'BOOKORBIT' : 'OPDSAUDIO',
             filePath,
             title,
             author,
@@ -950,6 +981,7 @@ export default function BrowserPage() {
       libraryLoaded,
       router,
       publicationCoverHref,
+      settings.bookorbit,
       _,
     ],
   );

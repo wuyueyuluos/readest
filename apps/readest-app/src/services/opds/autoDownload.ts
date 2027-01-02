@@ -10,6 +10,8 @@ import { allowsSelfSignedCertAt } from '@/utils/tls';
 import { recordFlow } from '@/services/sync/dataFlow/log';
 import { READEST_OPDS_USER_AGENT } from '@/services/constants';
 import { ImportError } from '@/services/errors';
+import { autoPairBookOrbitFromOPDS } from '@/services/bookorbit/autoPair';
+import { useSettingsStore } from '@/store/settingsStore';
 import { applyOPDSCover } from './cover';
 import { applyOPDSMetadata } from './metadata';
 import { checkFeedForNewItems } from './feedChecker';
@@ -204,6 +206,15 @@ export async function downloadAndImport(
     } catch (error) {
       console.warn(`[OPDS] failed to apply the feed cover for "${item.title}":`, error);
     }
+  }
+  // Same pairing as the catalog's download button (#8684).
+  if (item.audioHrefs) {
+    await autoPairBookOrbitFromOPDS(
+      book,
+      item.audioHrefs,
+      appService,
+      useSettingsStore.getState().settings,
+    );
   }
   try {
     await upsertOPDSSourceMapping(appService, {
