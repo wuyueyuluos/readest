@@ -11,7 +11,6 @@ import { useEnv } from '@/context/EnvContext';
 import WindowResizeHandles from '@/components/WindowResizeHandles';
 import WindowOutline from '@/components/WindowOutline';
 import { CSPostHogProvider, initPostHog } from '@/context/PHContext';
-import { SyncProvider } from '@/context/SyncContext';
 import { initSystemThemeListener, loadDataTheme } from '@/store/themeStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useCustomTextureStore } from '@/store/customTextureStore';
@@ -279,7 +278,6 @@ const Providers = ({ children }: { children: React.ReactNode }) => {
       <CarMediaLibraryBridge />
       <AuthProvider>
         <IconContext.Provider value={{ size: `${iconSize}px` }}>
-          <SyncProvider>
             <DropdownProvider>
               <CommandPaletteProvider>
                 <div
@@ -305,7 +303,6 @@ const Providers = ({ children }: { children: React.ReactNode }) => {
                 {appService.isIOSApp && <OPDSBackgroundRefresh />}
               </CommandPaletteProvider>
             </DropdownProvider>
-          </SyncProvider>
         </IconContext.Provider>
       </AuthProvider>
     </CSPostHogProvider>
