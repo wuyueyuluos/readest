@@ -118,19 +118,8 @@ interface DictionaryStoreState {
 
   /** Hydrate settings and check on-disk availability; return whether loading succeeded. */
   loadCustomDictionaries(envConfig: EnvConfigType): Promise<boolean>;
-  /**
-   * Persist current state back into settings (which then syncs to
-   * cloud). Pass `{ publishOrderChange: true }` from explicit user
-   * actions that mutated `providerOrder` (drag-drop reorder, dict
-   * import, dict delete, web-search add/remove) so the auto-mutation
-   * gate releases providerOrder for that single push. Auto-save
-   * callers (replica pull, download-complete) leave it false so
-   * automatic local order changes never publish back to the server.
-   */
-  saveCustomDictionaries(
-    envConfig: EnvConfigType,
-    opts?: { publishOrderChange?: boolean },
-  ): Promise<void>;
+  /** Persist current state back into the local settings file. */
+  saveCustomDictionaries(envConfig: EnvConfigType): Promise<void>;
 }
 
 function toSettingsDict(dict: ImportedDictionary): ImportedDictionary {
@@ -141,23 +130,6 @@ function toSettingsDict(dict: ImportedDictionary): ImportedDictionary {
   return rest;
 }
 
-
-/**
- * Look up a dict by its cross-device contentId, falling back to the
- * persisted `settings.customDictionaries` when the in-memory store is
- * empty. The pull-side orchestrator runs at app boot — earlier than
- * Annotator/CustomDictionaries mount, so loadCustomDictionaries hasn't
- * hydrated the zustand store yet. Without the fallback every refresh
- * looks like a brand-new device, mints a fresh bundleDir per row, and
- * re-downloads all binaries.
- */
-export const findDictionaryByContentId = (contentId: string): ImportedDictionary | undefined => {
-  if (!contentId) return undefined;
-  const inMemory = useCustomDictionaryStore.getState().findByContentId(contentId);
-  if (inMemory) return inMemory;
-  const persisted = useSettingsStore.getState().settings?.customDictionaries ?? [];
-  return persisted.find((d) => d.contentId === contentId && !d.deletedAt);
-};
 
 export const useCustomDictionaryStore = create<DictionaryStoreState>((set, get) => ({
   dictionaries: [],
@@ -479,11 +451,6 @@ export const useCustomDictionaryStore = create<DictionaryStoreState>((set, get) 
         Object.entries(persistedSettings.providerEnabled),
       );
       // Collect providerEnabled keys that have no slot in providerOrder.
-      // Settings replica pushes are per-field LWW: a Device A push that
-      // grew providerEnabled but didn't ship a matching providerOrder
-      // (or whose providerOrder push was overwritten) leaves the dict
-      // registered-but-invisible. Surface it in the list so the user
-      // can see and use it.
       const orphans: string[] = [];
       for (const id of Object.keys(persistedEnabled)) {
         if (!orderSet.has(id)) {
@@ -571,10 +538,6 @@ export const useCustomDictionaryStore = create<DictionaryStoreState>((set, get) 
     try {
       const { settings, setSettings, saveSettings } = useSettingsStore.getState();
       const { dictionaries, settings: dictSettings } = get();
-      // Build a NEW settings object — Zustand subscribers (notably
-      // replicaSettingsSync.initSettingsSync) compare references to
-      // detect changes, so mutating the existing object in place
-      // bypasses the bundled-settings publish path entirely.
       const next = {
         ...settings,
         customDictionaries: dictionaries.map(toSettingsDict),
