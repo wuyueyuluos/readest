@@ -187,13 +187,7 @@ const Providers = ({ children }: { children: React.ReactNode }) => {
         // Consent is final now, so PostHog may start.
         initPostHog();
         applyUILanguage(globalViewSettings.uiLanguage);
-        // Seed the customTextureStore with the disk-loaded textures (preserving
-        // their saved ids) so the boot-time applyBackgroundTexture below can
-        // resolve a custom textureId. Without this, the store is empty until
-        // ThemePanel or the replica-pull seed runs — and the in-hook addTexture
-        // fallback re-derives the id from name, which mismatches whenever the
-        // saved id wasn't computed from the current name (legacy imports,
-        // cross-device sync, name-based id collisions).
+        // Seed custom textures before applying the saved library background.
         if (settings.customTextures?.length) {
           useCustomTextureStore.getState().setTextures(settings.customTextures);
         }
@@ -211,16 +205,6 @@ const Providers = ({ children }: { children: React.ReactNode }) => {
           salt: settings.pinCodeSalt,
           biometricUnlockEnabled: !!settings.biometricUnlockEnabled,
         });
-        // Subscribe the bundled-settings publisher to settingsStore
-        // changes, AFTER priming the publish snapshot from the just-
-        // loaded disk settings. Without this priming, the very first
-        // setSettings(disk_default) at boot (typically from library
-        // page's initLibrary) would diff every whitelisted field
-        // against `undefined`, treat them all as "new", and push the
-        // local defaults to the server with a fresh HLC — overwriting
-        // the cross-device authoritative values another device set.
-        // Idempotent — safe to call on remount.
-        // Remote settings synchronization is disabled in this build.
       });
     }
   }, [
