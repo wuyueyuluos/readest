@@ -27,7 +27,6 @@ import { useTTSDownloadStore } from '@/store/ttsDownloadStore';
 import { useShallow } from 'zustand/react/shallow';
 import { navigateToLogin, navigateToProfile } from '@/utils/nav';
 import { canToggleFullScreen, tauriHandleSetAlwaysOnTop, toggleFullScreen } from '@/utils/window';
-import { setAboutDialogVisible } from '@/components/AboutWindow';
 import { setMigrateDataDirDialogVisible } from '@/app/library/components/MigrateDataWindow';
 import { requestStoragePermission } from '@/utils/permission';
 import { saveSysSettings } from '@/helpers/settings';
@@ -115,11 +114,6 @@ const SettingsMenu: React.FC<SettingsMenuProps> = ({ setIsDropdownOpen }) => {
   );
   const openAudioDownloads = () => {
     useTTSDownloadStore.getState().setManagerOpen(true);
-    setIsDropdownOpen?.(false);
-  };
-
-  const showAboutReadest = () => {
-    setAboutDialogVisible(true);
     setIsDropdownOpen?.(false);
   };
 
@@ -447,12 +441,10 @@ const SettingsMenu: React.FC<SettingsMenuProps> = ({ setIsDropdownOpen }) => {
           )}
         </ul>
       </MenuItem>
-      <hr aria-hidden='true' className='border-base-200 my-1' />
       {user && userProfilePlan === 'free' && (
         <MenuItem label={_('Upgrade to Readest Premium')} onClick={handleUpgrade} />
       )}
       {isWebAppPlatform() && <MenuItem label={_('Download Readest')} onClick={downloadReadest} />}
-      <MenuItem label={_('About Readest')} onClick={showAboutReadest} />
     </Menu>
   );
 };
