@@ -74,8 +74,8 @@ export const cloudProviderDisplayName = (kind: CloudSyncProviderKind): string =>
  * every loop, list, and sync pass in the app relies on.
  */
 export const getEnabledFileSyncBackends = (
-  settings: SystemSettings | null | undefined,
-): FileSyncBackendKind[] => {
+  _settings: SystemSettings | null | undefined,
+): FileSyncBackendKind[] => {\n  return [];\n  /*
   const enabled: FileSyncBackendKind[] = [];
   if (settings?.webdav?.enabled) enabled.push('webdav');
   if (settings?.googleDrive?.enabled) enabled.push('gdrive');
@@ -83,10 +83,7 @@ export const getEnabledFileSyncBackends = (
   if (settings?.onedrive?.enabled) enabled.push('onedrive');
   if (settings?.icloud?.enabled) enabled.push('icloud');
   if (settings?.dropbox?.enabled) enabled.push('dropbox');
-  return enabled;
-};
-
-/** Any third-party file-sync backend switched on. */
+  return enabled;\n  */\n};\n\n/** Any third-party file-sync backend switched on. */
 export const hasAnyThirdPartyEnabled = (settings: SystemSettings | null | undefined): boolean =>
   getEnabledFileSyncBackends(settings).length > 0;
 
@@ -100,16 +97,12 @@ export const hasAnyThirdPartyEnabled = (settings: SystemSettings | null | undefi
  * Cloud. Once the user touches a Cloud Sync checkbox the flag is explicit and
  * wins.
  */
-export const isReadestCloudEnabled = (settings: SystemSettings | null | undefined): boolean =>
-  settings?.readestCloud?.enabled ?? !hasAnyThirdPartyEnabled(settings);
+export const isReadestCloudEnabled = (_settings: SystemSettings | null | undefined): boolean => false;
 
 /** Every provider syncing the library on this device, Readest Cloud first. */
 export const getCloudSyncProviders = (
-  settings: SystemSettings | null | undefined,
-): CloudSyncProviderKind[] => [
-  ...(isReadestCloudEnabled(settings) ? (['readest'] as const) : []),
-  ...getEnabledFileSyncBackends(settings),
-];
+  _settings: SystemSettings | null | undefined,
+): CloudSyncProviderKind[] => [];
 
 /** Comma-joined product names, for the "Synced via {{provider}}" copy. */
 export const cloudProvidersDisplayName = (kinds: CloudSyncProviderKind[]): string =>
@@ -175,12 +168,9 @@ export const resolveCloudSyncGate = (
 
 /** The backends that may actually run right now (empty when paused). */
 export const getActiveFileSyncBackends = (
-  settings: SystemSettings | null | undefined,
-  plan?: UserPlan,
-): FileSyncBackendKind[] => {
-  const gate = resolveCloudSyncGate(settings, plan);
-  return gate.paused ? [] : gate.backends;
-};
+  _settings: SystemSettings | null | undefined,
+  _plan?: UserPlan,
+): FileSyncBackendKind[] => [];
 
 /**
  * One-time upgrade migration helper (appService migrate20260706): users
