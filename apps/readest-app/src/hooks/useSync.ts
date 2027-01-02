@@ -74,7 +74,7 @@ const recordCloudFlow = (
   recordFlow({ connector: 'readest-cloud', direction, kind, count: entries, error });
 };
 
-export const BOOKS_PULL_PAGE_SIZE = 1000;
+export const BOOKS_PULL_PAGE_SIZE = 1000;\n\nconst isCloudAccountSyncEnabled = (): boolean => false;
 
 /**
  * Pull the books delta in bounded pages: a delta grown to a whole 10k-book
@@ -215,7 +215,7 @@ export function useSync(bookKey?: string) {
     metaHash?: string,
   ) => {
     // Cloud account sync is disabled in this Android-focused build.
-    return 0;
+    if (!isCloudAccountSyncEnabled()) return 0;
     setSyncing(true);
     setSyncError(null);
     if (bookKey) begin(bookKey);
@@ -312,7 +312,7 @@ export function useSync(bookKey?: string) {
 
   const pushChanges = async (_payload: SyncData): Promise<boolean> => {
     // Cloud account sync is disabled in this Android-focused build.
-    return false;
+    if (!isCloudAccountSyncEnabled()) return false;
     setSyncing(true);
     setSyncError(null);
     if (bookKey) begin(bookKey);
